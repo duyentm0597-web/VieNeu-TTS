@@ -708,10 +708,12 @@ const WSRoomNS = {
     const fireP = ch => ph.forEach(f => { try { f(Object.assign({ peers }, ch)); } catch (e) {} });
     const myId = uid() + uid();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/' + code + '?role=' + (host ? 'host' : 'guest') + '&id=' + myId;
-    ws = await wsOpen(url);
-    const R = { peer: null, on(t, f) { (hs[t] = hs[t] || []).push(f); return () => {}; }, onPeers(f) { ph.push(f); return () => {}; }, peers: () => peers, connected: () => !!ws && ws.readyState === 1 };
+    ws = await wsOpen(url); ws.binaryType = 'arraybuffer';
+    const ah = [];
+    const R = { peer: null, relay: true, vid: myId, onAudio(f) { ah.push(f); }, sendAudio(b) { try { if (ws && ws.readyState === 1 && ws.bufferedAmount < 64000) ws.send(b); } catch (e) {} }, on(t, f) { (hs[t] = hs[t] || []).push(f); return () => {}; }, onPeers(f) { ph.push(f); return () => {}; }, peers: () => peers, connected: () => !!ws && ws.readyState === 1 };
     const send = o => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) {} };
     const onMsg = ev => {
+      if (typeof ev.data !== 'string') { try { const u = new Uint8Array(ev.data), n = u[0]; if (u.length > n + 1) { const from = new TextDecoder().decode(u.subarray(1, 1 + n)), au = u.subarray(1 + n); ah.forEach(f => { try { f(from, au); } catch (e) {} }); } } catch (e) {} return; }
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; } if (!d) return;
       if (host) {
         if (d.k === 'p' && typeof d.from === 'string' && d.p && typeof d.p === 'object') {
@@ -734,14 +736,13 @@ const WSRoomNS = {
       }
       if (!closed) { closed = true; fireP({ joined: [], left: [{ peer: 'host' }], updated: [] }); }
     };
-    const hook = () => { ws.onmessage = onMsg; ws.onclose = () => lost(); };
+    const hook = () => { ws.binaryType = 'arraybuffer'; ws.onmessage = onMsg; ws.onclose = () => lost(); };
     hook();
     const ka = setInterval(() => send({ k: 'ping' }), 25000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !closed && (!ws || ws.readyState > 1)) { if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} } lost(); } });
     R.emit = async (t, d) => { if (host) send({ k: 'e', t, d }); };
     R.presence = async patch => { if (host) return; for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } send({ k: 'p', p: mine }); };
     R.leave = async () => { closed = true; clearInterval(ka); try { if (ws) { ws.onclose = null; ws.close(1000); } } catch (e) {} try { if (R.peer) R.peer.destroy(); } catch (e) {} };
-    R.peer = await voicePeer();
     return R;
   }
 };
@@ -794,19 +795,51 @@ const PeerRoomNS = {
 /* Voice chat (bản web) */
 const VO = {
   stream: null, audios: new Map(), called: new Set(), muted: new Set(), allOff: false,
-  my() { return G && G.peer ? G.peer.id : null; },
-  init() { if (!G || !G.peer) return; G.peer.on('call', call => { try { call.answer(this.stream || undefined); } catch (e) {} this.hook(call); }); },
+  my() { return G ? (G.vid || (G.peer ? G.peer.id : null)) : null; },
+  init() { if (G && G.relay) { G.onAudio((f, a) => VR.play(f, a)); return; } if (!G || !G.peer) return; G.peer.on('call', call => { try { call.answer(this.stream || undefined); } catch (e) {} this.hook(call); }); },
   hook(call) {
     call.on('stream', st => { let a = this.audios.get(call.peer); if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); document.body.appendChild(a); this.audios.set(call.peer, a); } a.srcObject = st; this.apply(); a.play().catch(() => {}); });
   },
   apply() { this.audios.forEach((a, id) => { a.muted = this.allOff || this.muted.has(id); a.volume = cfg.voice / 100; }); },
   async mic() {
-    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.called.clear(); renderVoice(); return; }
+    if (this.stream) { VR.stop(); this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.called.clear(); renderVoice(); return; }
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return toast('Chưa được cấp quyền micro. Hãy cho phép micro trong trình duyệt.'); }
+    if (G && G.relay) { if (!VR.start(this.stream)) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; return toast('Máy này chưa hỗ trợ voice chat'); } renderVoice(); return toast('Đã bật mic. Bạn cứ nói, mic tự gửi tiếng khi bạn nói.'); }
     this.called.clear(); this.sync(); renderVoice(); toast('Đã bật mic');
   },
-  sync() { if (!this.stream || !S || !G || !G.peer) return; S.players.forEach(p => { if (p.vid && p.vid !== this.my() && !this.called.has(p.vid)) { this.called.add(p.vid); try { const c = G.peer.call(p.vid, this.stream); if (c) this.hook(c); } catch (e) {} } }); },
-  reset() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.audios.forEach(a => { a.srcObject = null; a.remove(); }); this.audios.clear(); this.called.clear(); this.muted.clear(); this.allOff = false; }
+  sync() { if (!this.stream || !S || !G || !G.peer || G.relay) return; S.players.forEach(p => { if (p.vid && p.vid !== this.my() && !this.called.has(p.vid)) { this.called.add(p.vid); try { const c = G.peer.call(p.vid, this.stream); if (c) this.hook(c); } catch (e) {} } }); },
+  reset() { VR.stop(); VR.next.clear(); if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.audios.forEach(a => { a.srcObject = null; a.remove(); }); this.audios.clear(); this.called.clear(); this.muted.clear(); this.allOff = false; }
+};
+/* Voice chat qua máy chủ phòng: 8 kHz, mu-law, chỉ gửi khi đang nói */
+const VR = {
+  src: null, proc: null, sink: null, buf: [], acc: 0, cnt: 0, pos: 0, hang: 0, rxUntil: 0, next: new Map(), ratio: 6,
+  enc(x) { let v = Math.max(-1, Math.min(1, x)) * 32635, sg = v < 0 ? 0x80 : 0; v = Math.abs(v) + 132; let e = 7; for (let m = 0x4000; (v & m) === 0 && e > 0; m >>= 1) e--; return ~(sg | (e << 4) | ((v >> (e + 3)) & 0x0f)) & 0xff; },
+  dec(u) { u = ~u & 0xff; const sg = u & 0x80, e = (u >> 4) & 7, m = u & 0x0f; let v = ((m << 3) + 132) << e; v -= 132; return (sg ? -v : v) / 32768; },
+  start(stream) {
+    audioInit(); if (!AC) return false;
+    this.src = AC.createMediaStreamSource(stream); this.proc = AC.createScriptProcessor(2048, 1, 1); this.sink = AC.createGain(); this.sink.gain.value = 0;
+    this.ratio = AC.sampleRate / 8000; this.buf = []; this.acc = 0; this.cnt = 0; this.pos = 0;
+    this.proc.onaudioprocess = e => {
+      const inp = e.inputBuffer.getChannelData(0);
+      for (let i = 0; i < inp.length; i++) { this.acc += inp[i]; this.cnt++; this.pos += 1; if (this.pos >= this.ratio) { this.pos -= this.ratio; this.buf.push(this.acc / this.cnt); this.acc = 0; this.cnt = 0; } }
+      while (this.buf.length >= 1600) {
+        const ch = this.buf.splice(0, 1600); let e2 = 0; for (let i = 0; i < ch.length; i++) e2 += ch[i] * ch[i];
+        const rms = Math.sqrt(e2 / ch.length), now = performance.now(), thr = now < this.rxUntil ? 0.05 : 0.012;
+        if (rms > thr) this.hang = now + 800;
+        if (now < this.hang && G && G.sendAudio) { const out = new Uint8Array(ch.length); for (let i = 0; i < ch.length; i++) out[i] = this.enc(ch[i]); G.sendAudio(out); }
+      }
+    };
+    this.src.connect(this.proc); this.proc.connect(this.sink); this.sink.connect(AC.destination); return true;
+  },
+  stop() { try { if (this.src) this.src.disconnect(); if (this.proc) { this.proc.onaudioprocess = null; this.proc.disconnect(); } if (this.sink) this.sink.disconnect(); } catch (e) {} this.src = this.proc = this.sink = null; this.buf = []; },
+  play(from, au) {
+    if (!AC || VO.allOff || VO.muted.has(from) || !cfg.voice) return;
+    if (AC.state === 'suspended') AC.resume();
+    const b = AC.createBuffer(1, au.length, 8000), d = b.getChannelData(0); for (let i = 0; i < au.length; i++) d[i] = this.dec(au[i]);
+    const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = Math.min(1.5, cfg.voice / 100 * 1.4); s.buffer = b; s.connect(g); g.connect(AC.destination);
+    const now = AC.currentTime; let t = this.next.get(from) || 0; if (t < now + 0.08 || t > now + 1.2) t = now + 0.15;
+    s.start(t); this.next.set(from, t + b.duration); this.rxUntil = performance.now() + (t + b.duration - now) * 1000 + 250;
+  }
 };
 function renderVoice() { document.querySelectorAll('.vbar').forEach(el => { el.innerHTML = MODE === 'online' ? `<button data-v="mic" class="${VO.stream ? 'on' : ''}">${VO.stream ? '🎙 Mic đang bật' : '🎙 Bật mic'}</button><button data-v="all" class="${VO.allOff ? '' : 'on'}">${VO.allOff ? '🔇 Đang tắt loa' : '🔊 Nghe mọi người'}</button>` : '<p class="mut">Voice chỉ dùng khi chơi online với bạn bè.</p>'; }); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; if (b.dataset.v === 'mic') VO.mic(); else { VO.allOff = !VO.allOff; VO.apply(); renderVoice(); } });
@@ -836,7 +869,7 @@ async function createOnline() {
 }
 async function hostStart(code) {
   MODE = 'online'; IS_HOST = true; newRoom('online', code); lastSeen = {}; peerPid = {};
-  if (WEB && G.peer) { me().vid = G.peer.id; VO.init(); }
+  if (WEB && (G.vid || G.peer)) { me().vid = G.vid || G.peer.id; VO.init(); }
   G.onPeers(ch => hostPeers(ch), () => {});
   try { await G.emit('st', packS()); } catch (e) { if (e && e.code === 'not_permitted') { G.leave(); G = null; MODE = 'local'; IS_HOST = false; S = null; return toast('Tài khoản này không được tạo phòng online. Nhập mã phòng để vào nhé.'); } }
   stTimer = setInterval(() => { if (S && IS_HOST) { emit('st', packS()); advertise(); } }, 3000);
@@ -874,7 +907,7 @@ async function joinOnline(code) {
   G.on('rd', m => { if (m.peer === hostPeer && m.data && Number.isInteger(m.data.i) && m.data.i >= 0 && m.data.i < 500) { rounds[m.data.i] = m.data.r; if (cur === 's7') renderStats(); } });
   G.onPeers(ch => { if (hostPeer && ch.left.some(p => p.peer === hostPeer)) { toast('Chủ phòng đã rời phòng'); leaveRoom(true); } }, () => {});
   const fav = LS.get('fav', null);
-  pres({ room: code, pid: prof.pid, name: prof.name, av: prof.av, bal: prof.bal, tk: fav && TICKETS[fav] ? fav : null, rd: false, vid: WEB && G.peer ? G.peer.id : null });
+  pres({ room: code, pid: prof.pid, name: prof.name, av: prof.av, bal: prof.bal, tk: fav && TICKETS[fav] ? fav : null, rd: false, vid: WEB ? (G.vid || (G.peer ? G.peer.id : null)) : null });
   show('s4'); $('wTitle').textContent = 'Đang tìm phòng #' + code + '…';
   setTimeout(() => { if (G && !S && MODE === 'online') toast('Chưa thấy chủ phòng #' + code + '. Kiểm tra lại mã nhé.'); }, 8000);
 }

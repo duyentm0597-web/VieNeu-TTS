@@ -38,7 +38,8 @@ export class Room {
   }
 
   async webSocketMessage(ws, msg) {
-    if (typeof msg !== 'string' || msg.length > 200000) return;
+    if (typeof msg !== 'string') { this.audio(ws, msg); return; }
+    if (msg.length > 200000) return;
     const a = att(ws); let d; try { d = JSON.parse(msg); } catch (e) { return; }
     if (!d || typeof d !== 'object') return;
     if (d.k === 'ping') { try { ws.send('{"k":"pong"}'); } catch (e) {} return; }
@@ -51,6 +52,19 @@ export class Room {
       const out = J({ k: 'p', from: a.id, p: d.p });
       for (const h of this.state.getWebSockets('host')) { if (att(h).role === 'host') try { h.send(out); } catch (e) {} }
     }
+  }
+
+  // Voice chat: chuyển gói tiếng (đã nén) cho mọi người khác trong phòng. Tối đa 6 người nói cùng lúc.
+  audio(ws, buf) {
+    const a = att(ws); if (a.role !== 'host' && a.role !== 'g') return;
+    const u = new Uint8Array(buf); if (!u.length || u.length > 6000) return;
+    const now = Date.now(); this.spk = this.spk || new Map();
+    for (const [k, t] of this.spk) if (now - t > 1500) this.spk.delete(k);
+    if (!this.spk.has(a.id) && this.spk.size >= 6) return;
+    this.spk.set(a.id, now);
+    const id = new TextEncoder().encode(a.id).subarray(0, 64), out = new Uint8Array(1 + id.length + u.length);
+    out[0] = id.length; out.set(id, 1); out.set(u, 1 + id.length);
+    for (const o of this.state.getWebSockets()) { if (o === ws) continue; const r = att(o).role; if (r === 'host' || r === 'g') try { o.send(out); } catch (e) {} }
   }
 
   async webSocketClose(ws) { await this.gone(ws); }
