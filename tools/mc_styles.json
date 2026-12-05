@@ -27,8 +27,8 @@
     "hot1": "Trời đất ơi, hồi hộp quá à!",
     "hot2": "Ai còn thiếu một con thì nói chị nghe coi!",
     "hot3": "Tim ai đang đập thình thịch rồi nè?",
-    "cho": "Có người chờ rồi kìa! Hồi hộp ghê!",
-    "wait": "Có người kinh rồi! Đợi xíu nha, để dò vé cái đã!",
+    "cho": "Có người chờ rồi nha!",
+    "wait": "Có người kinh rồi! Đợi chị dò vé xíu nha!",
     "win": "Ối trời ơi, kinh rồi kinh rồi! Chúc mừng nha! Ván sau mình phục thù, chơi thua không quạo nghen!",
     "tie": "Trời ơi kinh trùng luôn! Chúc mừng hết nha! Chơi thua không quạo nghen!",
     "prep": "Chuẩn bị cây bút nha!",
@@ -42,7 +42,8 @@
     "hot4": "Ui da, căng quá, chị nín thở luôn nè!",
     "hot5": "Ai còn một con thôi thì nhắm mắt cầu nguyện đi nha!",
     "hot6": "Trời đất ơi, hồi hộp muốn rớt tim luôn á!"
-   }
+   },
+   "plain": "{V}!"
   },
   {
    "id": "nu02",
@@ -173,7 +174,7 @@
     "hot1": "Rồi, tới công chuyện luôn rồi bà con ơi!",
     "hot2": "Ai thiếu một con thì la lên cho tui nghe coi!",
     "hot3": "Tim ai đập thình thịch rồi đó nghen!",
-    "cho": "Có người chờ rồi bà con ơi! Hồi hộp quá xá!",
+    "cho": "Có người chờ rồi nghen!",
     "wait": "Có người kinh rồi! Đợi tui dò vé xíu nghen!",
     "win": "Ối trời đất ơi! Kinh rồi bà con ơi! Chúc mừng nghen! Ván sau mình phục thù, chơi thua không quạo!",
     "tie": "Kinh trùng luôn bà con ơi! Chúc mừng hết trơn!",
@@ -188,7 +189,8 @@
     "hot4": "Rồi rồi, mùi kinh nồng nặc luôn rồi đó!",
     "hot5": "Ai đang run tay thì cầm bút cho chắc vô!",
     "hot6": "Coi chừng mừng hụt à, tui nói trước rồi đó!"
-   }
+   },
+   "plain": "{V}!"
   },
   {
    "id": "nam02",

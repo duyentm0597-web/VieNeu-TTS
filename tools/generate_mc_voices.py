@@ -53,6 +53,8 @@ def jobs_for(st):
     calls = st["call"] if isinstance(st["call"], list) else [st["call"]]
     asks = st["ask"] if isinstance(st["ask"], list) else [st["ask"]]
     j = []
+    if st.get("plain"):
+        j += [("m%02d" % n, fill(st["plain"], n)) for n in range(1, 91)]
     for i, tpl in enumerate(calls):
         j += [("n%02d%s" % (n, SUF[i]), fill(tpl, n)) for n in range(1, 91)]
     for i, tpl in enumerate(asks):
@@ -84,6 +86,7 @@ def main():
         entry["lines"] = sorted(st["lines"].keys())
         entry["calls"] = len(st["call"]) if isinstance(st["call"], list) else 1
         entry["asks"] = len(st["ask"]) if isinstance(st["ask"], list) else 1
+        entry["plain"] = 1 if st.get("plain") else 0
         if want and st["id"] not in want:
             continue
         manifest["voices"].append(entry)
