@@ -608,7 +608,7 @@ async function callNext() {
   const n = deck[S.called.length], idx = S.called.length + 1, lines = [];
   let asked = false;
   if (choQ.length) { choQ = []; lines.push(L('cho')); sinceBan = 0; }
-  else if (idx >= 20 && sinceBan >= 3) {
+  else if (idx >= 10 && sinceBan >= 3) {
     const hot = nearWin() || S.cho.length > 0;
     if (Math.random() < (hot ? .5 : .28)) {
       if (Math.random() < (hot ? .5 : .35)) { lines.push(L('ask', n)); asked = true; }
