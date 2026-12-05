@@ -34,7 +34,8 @@
     "win"
    ],
    "calls": 3,
-   "asks": 2
+   "asks": 2,
+   "plain": 1
   },
   {
    "id": "nam01",
@@ -68,7 +69,8 @@
     "win"
    ],
    "calls": 3,
-   "asks": 2
+   "asks": 2,
+   "plain": 1
   }
  ]
 }
