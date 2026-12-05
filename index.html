@@ -383,9 +383,9 @@ function vi(n) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const CALL = [v => `${cap(v)}! Con số ${v}!`, v => `Con số ${v}! ${cap(v)}!`, v => `Ra con ${v} nè bà con! ${cap(v)}!`, v => `${cap(v)}! ${cap(v)} nha!`];
 const GREET = ['Rồi bà con ơi, cầm bút lên nghen! Mình bắt đầu nào!', 'Chúc cả nhà một ván thiệt vui nha! Dò kỹ tờ vé của mình, số đầu tiên tới đây!', 'Hard-Teached xin chào bà con! Cầm bút lên, mình chơi nè!'];
-const GEN = ['Có ai kinh chưa?', 'Có ai hò chưa? Đang đợi con số mấy?', 'Có ai kinh chưa bà con ơi?', 'Có ai hò hẹn gì chưa? Hò hẹn thì nhớ nói lên nha!', 'Bà con dò kỹ nghen, đừng bỏ sót số nào!', 'Ủa, sao im re hết trơn vậy ta?', 'Mình chơi vui là chính, chơi thua không quạo!'];
-const HOT = ['Trời ơi, tới khúc hồi hộp rồi đây!', 'Ai còn thiếu một con nữa thì lên tiếng coi nào!', 'Tim ai đang đập thình thịch rồi nè?', 'Đừng có mừng hụt nha quý vị!', 'Bình tĩnh nha, chơi thua không quạo!'];
-const ASK = [v => `Có ai đợi con ${v} không?`, v => `Có ai đang chờ con số ${v} không ta?`, v => `Ai đang đợi con ${v} thì chuẩn bị nha!`];
+const GEN = ['Có ai kinh chưa?', 'Có ai hò chưa? Đang đợi con số mấy?', 'Có ai kinh chưa bà con ơi?', 'Có ai hò hẹn gì chưa? Hò hẹn thì nhớ nói lên nha!', 'Bà con dò kỹ nghen, đừng bỏ sót số nào!', 'Ủa, sao im re hết trơn vậy ta?', 'Mình chơi vui là chính, chơi thua không quạo!', 'Ủa alo alo! Có ai hò hẹn gì chưa? Chờ con nào nói nghe coi!', 'Tít tít! Hệ thống phát hiện bà con im re quá trời!'];
+const HOT = ['Trời ơi, tới khúc hồi hộp rồi đây!', 'Ai còn thiếu một con nữa thì lên tiếng coi nào!', 'Tim ai đang đập thình thịch rồi nè?', 'Đừng có mừng hụt nha quý vị!', 'Bình tĩnh nha, chơi thua không quạo!', 'Trời đất ơi, hồi hộp quá à!', 'Tít tít! Hệ thống phát hiện có người sắp kinh! Đề nghị quý vị giữ bình tĩnh. Chơi thua không quạo!', 'Rồi, tới công chuyện luôn rồi bà con ơi!'];
+const ASK = [v => `Có ai đợi con ${v} không?`, v => `Có ai đang chờ con số ${v} không ta?`, v => `Ai đang đợi con ${v} thì chuẩn bị nha!`, v => `Bà con cô bác ơi! Có ai chờ con ${v} hông? Có hông ta? Rồi, tới công chuyện luôn!`];
 const CHO_L = ['Có người chờ rồi bà con ơi! Hồi hộp quá!', 'Ối, có người báo chờ rồi kìa!', 'Có người chờ rồi đó nha, ai cũng ráng lên!'];
 
 /* ---------- Thư viện giọng MC đã tạo sẵn (VieNeu-TTS) ---------- */
@@ -463,10 +463,12 @@ function idb() { return new Promise((res, rej) => { try { const r = indexedDB.op
 async function idbAll() { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch (e) { return []; } }
 async function idbPut(o) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('songs', 'readwrite'); t.objectStore('songs').put(o); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function idbDel(id) { try { const db = await idb(); db.transaction('songs', 'readwrite').objectStore('songs').delete(id); } catch (e) {} }
-async function loadSongs() { SONGS = (await idbAll()).sort((a, b) => a.t - b.t); renderSongs(); applyVol(); }
+let BUILTIN = null;
+async function loadBuiltin() { if (BUILTIN) return BUILTIN; try { const r = await fetch('music/list.json', { cache: 'no-cache' }); const j = r.ok ? await r.json() : []; BUILTIN = Array.isArray(j) ? j.filter(x => x && typeof x.f === 'string' && /^[\w.-]+\.mp3$/.test(x.f)).map((x, i) => ({ id: 'b' + i, name: String(x.name || 'Nhạc Tết ' + (i + 1)).slice(0, 80), url: 'music/' + x.f, builtin: 1 })) : []; } catch (e) { BUILTIN = []; } return BUILTIN; }
+async function loadSongs() { const [b, u] = await Promise.all([loadBuiltin(), idbAll()]); SONGS = b.concat(u.sort((a, c) => a.t - c.t)); renderSongs(); applyVol(); if (AC && SONGS.length && !curSong) playSongs(); }
 function renderSongs() {
   const el = $('songList'); if (!el) return;
-  el.innerHTML = SONGS.length ? SONGS.map(x => `<div class="dl"><span>♫ ${esc(x.name)}</span><button class="chip" data-del="${esc(x.id)}">Xóa</button></div>`).join('') : '<p class="mut">Chưa có bài nào, đang phát giai điệu tạm tự soạn.</p>';
+  el.innerHTML = SONGS.length ? SONGS.map(x => `<div class="dl"><span>♫ ${esc(x.name)}</span>${x.builtin ? '<span class="mut">Có sẵn</span>' : `<button class="chip" data-del="${esc(x.id)}">Xóa</button>`}</div>`).join('') : '<p class="mut">Chưa có bài nào, đang phát giai điệu tạm tự soạn.</p>';
   $('nowPlay').textContent = curSong ? 'Đang phát: ' + curSong.name : '';
 }
 function playSongs() {
@@ -481,8 +483,8 @@ function nextSong() {
   songQ = songQ.filter(id => SONGS.some(x => x.id === id));
   if (!songQ.length) { songQ = SONGS.map(x => x.id); for (let i = songQ.length - 1; i > 0; i--) { const j = rnd(i + 1); [songQ[i], songQ[j]] = [songQ[j], songQ[i]]; } if (curSong && songQ.length > 1 && songQ[0] === curSong.id) songQ.push(songQ.shift()); }
   curSong = SONGS.find(x => x.id === songQ.shift());
-  if (songEl.src) URL.revokeObjectURL(songEl.src);
-  songEl.src = URL.createObjectURL(curSong.blob); songEl.currentTime = 0; songEl.play().catch(() => {}); renderSongs();
+  if (songEl.src && songEl.src.startsWith('blob:')) URL.revokeObjectURL(songEl.src);
+  songEl.src = curSong.url || URL.createObjectURL(curSong.blob); songEl.currentTime = 0; songEl.play().catch(() => {}); renderSongs();
 }
 function fx(kind) { if (!AC || !cfg.fx) return; const t = AC.currentTime; if (kind === 'ding') { tone(t, 1046, .5, 'sine', .4, fxGain); tone(t + .08, 1568, .6, 'sine', .25, fxGain); } else if (kind === 'tap') tone(t, 660, .08, 'triangle', .3, fxGain); else if (kind === 'win') [523,659,784,1046].forEach((f, i) => tone(t + i * .12, f, .5, 'triangle', .35, fxGain)); }
 
@@ -603,7 +605,7 @@ async function callNext() {
   const n = deck[S.called.length], idx = S.called.length + 1, lines = [];
   let asked = false;
   if (choQ.length) { choQ = []; lines.push(L('cho')); sinceBan = 0; }
-  else if (idx >= 30 && sinceBan >= 3) {
+  else if (idx >= 20 && sinceBan >= 3) {
     const hot = nearWin() || S.cho.length > 0;
     if (Math.random() < (hot ? .5 : .28)) {
       if (Math.random() < (hot ? .5 : .35)) { lines.push(L('ask', n)); asked = true; }
