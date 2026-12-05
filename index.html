@@ -81,7 +81,7 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .tc{border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:12px;color:var(--mut)}
 .tc .ab{display:flex;gap:4px;justify-content:center;margin-top:4px}
 .tc button{width:26px;height:32px;border-radius:6px;border:1px solid #0004;font-weight:800;font-size:13px;padding:0}
-.tc button.tk{opacity:.28;cursor:not-allowed}.tc button.mine{outline:3px solid #3b1d17;outline-offset:1px}
+.tc button.used{opacity:.28;cursor:not-allowed}.tc button.mine{outline:3px solid #3b1d17;outline-offset:1px}
 /* MC panel */
 .mc{border-radius:20px;padding:14px;color:#fbe6c0;background:linear-gradient(135deg,#8f2130,#6a1520);margin-bottom:12px}
 .mc .grid{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
@@ -1025,7 +1025,7 @@ function renderWait() {
   $('modes').innerHTML = [['manual', 'Chủ phòng bấm'], ['auto', 'Gọi tự động']].map(([k, l]) => `<button data-mode="${k}" class="${(S.auto ? 'auto' : 'manual') === k ? 'on' : ''}">${l}</button>`).join('');
   $('speeds').innerHTML = S.auto ? SPEEDS.map(([l], i) => `<button data-sp="${i}" class="${S.sp === i ? 'on' : ''}">${l}</button>`).join('') : '';
   $('bCopy').hidden = MODE !== 'online';
-  $('tpick').innerHTML = TK.pairs.map(pr => `<div class="tc">${esc(pr.name)}<div class="ab">${pr.tickets.map(t => { const used = tkUsed(t.id), mine = p && p.tk === t.id; return `<button data-tk="${t.id}" class="${mine ? 'mine' : used ? 'tk' : ''}" style="background:${pr.hex};color:${['NAVY','BROWN','PURPLE'].includes(pr.color) ? '#fff' : '#3b1d17'}" aria-label="Vé ${t.id}${used && !mine ? ' đã có người giữ' : ''}">${t.id.slice(-1)}</button>`; }).join('')}</div></div>`).join('');
+  $('tpick').innerHTML = TK.pairs.map(pr => `<div class="tc">${esc(pr.name)}<div class="ab">${pr.tickets.map(t => { const used = tkUsed(t.id), mine = p && p.tk === t.id; return `<button data-tk="${t.id}" class="${mine ? 'mine' : used ? 'used' : ''}" style="background:${pr.hex};color:${['NAVY','BROWN','PURPLE'].includes(pr.color) ? '#fff' : '#3b1d17'}" aria-label="Vé ${t.id}${used && !mine ? ' đã có người giữ' : ''}">${t.id.slice(-1)}</button>`; }).join('')}</div></div>`).join('');
   $('myPick').innerHTML = p && p.tk ? `Đang chọn: <b>${esc(p.tk)}</b> · Vé không đổi qua các ván.` : (p ? 'Bạn chưa chọn vé.' : 'Phòng đã đủ người hoặc đang kết nối…');
   const ready = S.players.filter(x => x.tk && !x.off).length;
   if (IS_HOST) { $('bBegin').textContent = first ? 'BẮT ĐẦU VÁN 1' : 'BẮT ĐẦU VÁN ' + (rounds.length + 1); $('bBegin').disabled = ready < 2; }
