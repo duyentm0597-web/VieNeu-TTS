@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lô Tô Hard-Teached</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@700;800&family=Oswald:wght@500;600&family=Anton&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hội chợ Tết miền Nam, vui, ấm, rõ ràng trên điện thoại
+   IDEA: tờ vé lô tô giấy và sân khấu MC hội xuân
+   PICTURE: tờ vé 9×9 thật + quả số lớn của MC
+   COLOUR and TYPE: đỏ son, vàng kim, nền giấy kem; Noto Serif cho tiêu đề, Oswald cho số vé
+   LAYOUT: một cột dọc cho điện thoại, rộng tối đa 560px */
+:root{color-scheme:light dark;--bg:light-dark(#f5ece1,#1b0f10);--card:light-dark(#fffaf2,#2a1719);--ink:light-dark(#3b1d17,#f6e7da);--mut:light-dark(#7d6458,#c9ad9f);--line:light-dark(#ecd9c3,#4a2a2c);--red:#a8262f;--head:light-dark(#6e1a24,#f3cf9a);--gold:#f2cf7f;--goldbg:light-dark(#fbe9c3,#4a3418);--goldink:light-dark(#6b4a10,#f6dc9c);--ok:light-dark(#1d7a3e,#7fd69a);--bad:light-dark(#a8262f,#ff8f8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body:not(.web) .webonly{display:none!important}body.web .noweb{display:none!important}
+.vbar{display:flex;gap:8px;margin-top:10px}.vbar button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800}.vbar button.on{background:#1d7a3e;color:#fff;border-color:#1d7a3e}
+.pp .vm{position:absolute;top:4px;right:6px;font-size:13px}
+@media(max-width:400px){.steps span{font-size:11.5px;padding:6px 4px}}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
+h1,h2,h3{font-family:"Noto Serif",Georgia,serif;color:var(--head);margin:0;line-height:1.1;text-wrap:balance}
+h2{font-size:clamp(24px,7vw,30px)}h3{font-size:19px;font-family:"Be Vietnam Pro",sans-serif;font-weight:700;color:var(--ink)}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.brand{flex:1}.brand b{display:block;font-size:13px;letter-spacing:.06em;color:var(--head)}.brand small{color:var(--mut);font-size:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;min-height:40px}
+.steps{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.steps span{flex:1 1 0;white-space:nowrap;text-align:center;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;color:var(--mut);background:var(--card)}
+.steps span.on{background:#6e1a24;color:#fff;border-color:#6e1a24}
+.scr{display:none}.scr.on{display:block;animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.scr.on{animation:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.eyebrow{font-size:12px;font-weight:700;color:#b98a3e;letter-spacing:.08em}
+.mut{color:var(--mut);font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px 16px;font-weight:800;font-size:16px;min-height:48px;background:var(--red);color:#fff}
+.btn.gold{background:var(--gold);color:#6b2410}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.mt{margin-top:12px}
+input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+/* hero */
+.hero{position:relative;border-radius:22px;padding:34px 18px 26px;text-align:center;color:#fbe6c0;background:radial-gradient(120% 80% at 50% 10%,#b3343a,#7c1b25 70%,#5c1119);box-shadow:inset 0 0 0 10px rgba(255,220,160,.06),inset 0 0 0 11px rgba(242,207,127,.35)}
+.hero .lt{position:absolute;top:30px;width:34px}.hero .lt.l{left:24px}.hero .lt.r{right:24px}
+.hero .fl{color:var(--gold);font-size:26px;letter-spacing:22px}
+.hero .sub{letter-spacing:.25em;font-size:12px;font-weight:700;color:#f6d79b}
+.hero h1{color:var(--gold);font-size:clamp(52px,17vw,76px);text-shadow:0 3px 0 #5a1016;margin-top:8px}
+.hero .ht{font-family:"Noto Serif",serif;font-size:clamp(22px,7vw,30px);color:var(--gold);font-weight:800;letter-spacing:.04em}
+.hero .slo{font-style:italic;font-size:15px;margin:10px 0 18px;color:#f7dcc0}
+.balls{display:flex;justify-content:center;gap:10px;margin:18px 0 26px;flex-wrap:wrap}
+.ball{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#6e1a24;background:radial-gradient(circle at 35% 30%,#fff,#fbe9c3);border:3px solid var(--gold);font-size:16px}
+/* avatars */
+.av-big{width:92px;height:92px;border-radius:50%;margin:12px auto;display:grid;place-items:center;font-size:52px;background:var(--goldbg);border:2px solid #d9b06a}
+.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+.avs button{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:26px;padding:0}
+.avs button.on{border:2px solid var(--red);background:#fde6e1}
+.pill{display:inline-block;background:var(--goldbg);color:var(--goldink);border:1px solid #e7c98a;border-radius:999px;padding:6px 14px;font-weight:800}
+/* lobby */
+.rm{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.rm div{flex:1}.rm b{display:block}.rm .chip{flex:none}
+/* players */
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.pp{border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:12px;color:var(--mut);position:relative}
+.pp .e{font-size:24px;display:block}.pp b{display:block;color:var(--ink);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:3px;border:1px solid #0003}
+.pp.me{border:2px solid var(--red)}.pp.off{opacity:.45}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#e3f3e6;color:#1d6b38}
+.tag.cho{background:#fff0c2;color:#7a5200}.tag.kin{background:#a8262f;color:#fff}
+.stk{display:flex;gap:8px;flex-wrap:wrap}.stk button{flex:1 0 70px;white-space:nowrap;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800}
+.stk button.on{border:2px solid var(--red);background:#fde6e1;color:#7c1b25}
+.stk button:disabled{cursor:default}
+/* ticket picker */
+.tp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tc{border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:12px;color:var(--mut)}
+.tc .ab{display:flex;gap:4px;justify-content:center;margin-top:4px}
+.tc button{width:26px;height:32px;border-radius:6px;border:1px solid #0004;font-weight:800;font-size:13px;padding:0}
+.tc button.tk{opacity:.28;cursor:not-allowed}.tc button.mine{outline:3px solid #3b1d17;outline-offset:1px}
+/* MC panel */
+.mc{border-radius:20px;padding:14px;color:#fbe6c0;background:linear-gradient(135deg,#8f2130,#6a1520);margin-bottom:12px}
+.mc .grid{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.mc .cur{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:600 46px Oswald,sans-serif;color:#6e1a24;background:radial-gradient(circle at 35% 30%,#fff,#f7dfae);border:5px solid var(--gold);box-shadow:0 4px 0 #4d0f17}
+.mc .cur.pop{animation:pop .5s ease}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.mc .cur.pop{animation:none}}
+.mc .who{font-size:12px;letter-spacing:.12em;color:var(--gold);font-weight:700}
+.mc .nm{font-family:"Noto Serif",serif;font-size:20px;font-weight:800;color:#fff}
+.mc .say{font-size:14px;min-height:42px;color:#ffe9c9;margin-top:4px}
+.mc .vc{font-size:12px;color:#f3c98c}
+.hist{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.hist span{min-width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:#fff3dc;color:#6e1a24;padding:0 4px}
+.hist span:first-child{background:var(--gold)}
+.ctl{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ctl button{flex:1 1 120px;min-height:46px;border-radius:12px;border:0;font-weight:800;background:#fbe6c0;color:#6e1a24}
+.ctl button.on{background:var(--gold)}
+.ctl button:disabled{opacity:.5}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:10px}
+.board i{font-style:normal;text-align:center;font-size:12px;border-radius:6px;padding:3px 0;background:#ffffff1a;color:#f7d9b5}
+.board i.c{background:var(--gold);color:#6e1a24;font-weight:800}
+/* ticket */
+.tk{--tc:#E05B55;--tl:color-mix(in srgb,var(--tc) 70%,#000);background:var(--tc);border-radius:4px;padding:5px 7px 7px;box-shadow:0 6px 18px #0003;position:relative;outline:3px solid #fff;outline-offset:-8px}
+.tk::before,.tk::after{content:"❀ ✿ ❀ ✿ ❀";position:absolute;top:50%;writing-mode:vertical-rl;font-size:9px;color:#fff;letter-spacing:6px;transform:translateY(-50%);opacity:.9}
+.tk::before{left:-1px}.tk::after{right:-1px}
+.tk .hd{display:flex;align-items:center;gap:6px;justify-content:center;font:800 clamp(17px,5.4vw,22px)/1.1 "Noto Serif",Georgia,serif;color:var(--tl);background:#fff;margin:3px 6px 5px;padding:3px 4px;letter-spacing:.04em}
+.tk .hd i,.tk .ft i{font-style:normal;color:var(--tc);font-size:.7em;letter-spacing:2px;white-space:nowrap;overflow:hidden}
+.tk .bn{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:4px 6px;padding:2px 8px;font:italic 700 12px/1.2 "Noto Serif",serif;color:var(--tl)}
+.tk .bn b{font:800 11px "Be Vietnam Pro",sans-serif;font-style:normal;color:#333}
+.tk .ft{text-align:center;background:#fff;margin:5px 6px 2px;padding:2px;font:800 13px "Noto Serif",serif;color:var(--tl);letter-spacing:.06em}
+.tg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;margin:0 6px;background:var(--tc)}
+.tg div{aspect-ratio:1/1.16;position:relative;display:grid;place-items:center;background:var(--tc);box-shadow:inset 0 0 0 1px #ffffff55}
+.tg .n{background:#fff;font:400 clamp(19px,6.4vw,31px)/1 Anton,Oswald,"Arial Narrow",sans-serif;color:#1a1a1a;cursor:pointer;user-select:none;box-shadow:none;letter-spacing:-.02em}
+.tg .n svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+.pens{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0}
+.pens button{height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:2px}
+.pens button.on{border:2px solid var(--ink);background:var(--goldbg)}
+.pens svg{width:100%;height:100%}
+.big{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.big button{min-height:56px;border-radius:14px;font-weight:800;font-size:18px}
+.cho{background:var(--card);border:1px solid var(--line)}.kinh{background:var(--red);color:#fff;border:0}
+/* chat */
+.chat{height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;background:light-dark(#fff,#20120f)}
+.chat p{margin:0 0 4px}.chat b{color:var(--head)}
+.emo{display:flex;gap:6px;margin-top:8px}.emo button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
+/* result */
+.win{text-align:center;color:#fbe6c0;border-radius:22px;padding:28px 16px;background:radial-gradient(120% 90% at 50% 0,#b3343a,#6a1520)}
+.win h2{color:var(--gold);font-size:clamp(40px,12vw,56px)}
+.win .names{font-size:22px;font-weight:800;color:#fff;margin:10px 0}
+.dl{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.dl:last-child{border:0}.up{color:var(--ok);font-weight:800}.dn{color:var(--bad);font-weight:800}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tiles div{background:var(--goldbg);border-radius:14px;padding:10px;text-align:center;font-size:13px}
+.tiles b{display:block;font:800 26px "Noto Serif",serif;color:var(--head)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--goldbg);font-size:12px;color:var(--mut);font-weight:700;padding:8px 6px;white-space:nowrap}
+td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+/* modal + toast */
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.modal.on{display:flex}
+.sheet{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto}
+.sl{margin:12px 0}.sl label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+input[type=range]{padding:0;min-height:36px;accent-color:#a8262f;border:0;background:none}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#3b1d17;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;z-index:30;max-width:92vw;text-align:center;box-shadow:0 6px 20px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.foot{text-align:center;font-size:12px;color:var(--mut);margin-top:10px}
+.warn{background:#fff0c2;color:#6b4a00;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><b>HARD-TEACHED</b><small>Hội lô tô ngày Tết</small></div>
+    <button class="chip" id="bMusic" aria-pressed="true">♫ Nhạc</button>
+    <button class="chip" id="bSet">⚙ Cài đặt</button>
+  </div>
+  <div class="steps" id="steps" aria-hidden="true"><span>1. Mở app</span><span>2. Nhập tên</span><span>3. Sảnh</span><span>4. Phòng</span></div>
+
+  <!-- 1 Mở app -->
+  <section class="scr on" id="s1">
+    <div class="hero">
+      <svg class="lt l" viewBox="0 0 34 50" aria-hidden="true"><rect x="15" y="0" width="4" height="6" fill="#4a1a10"/><ellipse cx="17" cy="25" rx="16" ry="19" fill="#e0402f"/><ellipse cx="17" cy="25" rx="9" ry="19" fill="none" stroke="#f7b24a" stroke-width="1.5"/><ellipse cx="13" cy="18" rx="4" ry="6" fill="#ffd27a" opacity=".55"/><rect x="11" y="42" width="12" height="4" fill="#4a1a10"/><path d="M15 46h4v4h-4z" fill="#f2cf7f"/></svg>
+      <svg class="lt r" viewBox="0 0 34 50" aria-hidden="true"><rect x="15" y="0" width="4" height="6" fill="#4a1a10"/><ellipse cx="17" cy="25" rx="16" ry="19" fill="#e0402f"/><ellipse cx="17" cy="25" rx="9" ry="19" fill="none" stroke="#f7b24a" stroke-width="1.5"/><ellipse cx="13" cy="18" rx="4" ry="6" fill="#ffd27a" opacity=".55"/><rect x="11" y="42" width="12" height="4" fill="#4a1a10"/><path d="M15 46h4v4h-4z" fill="#f2cf7f"/></svg>
+      <div class="fl" aria-hidden="true">✿✦✿</div>
+      <div class="sub">HỘI XUÂN VIỆT NAM</div>
+      <h1>LÔ TÔ</h1>
+      <div class="ht">HARD-TEACHED</div>
+      <div class="slo">Chơi thua không quạo!</div>
+      <div class="balls" aria-hidden="true"><span class="ball">20</span><span class="ball">30</span><span class="ball">51</span><span class="ball">64</span><span class="ball">71</span></div>
+      <button class="btn gold" id="bStart" style="max-width:260px;margin:0 auto">BẮT ĐẦU CHƠI →</button>
+      <div style="margin-top:10px;font-size:14px">Vui cùng bạn bè · Miễn phí hoàn toàn</div>
+    </div>
+  </section>
+
+  <!-- 2 Hồ sơ -->
+  <section class="scr" id="s2">
+    <div class="card">
+      <div class="eyebrow" style="text-align:center">HỒ SƠ</div>
+      <h2 style="text-align:center">Chào bạn!</h2>
+      <p class="mut">Chỉ cần tên và ảnh đại diện là chơi được. Không mật khẩu.</p>
+      <div class="av-big" id="avBig">🐯</div>
+      <label for="iName" style="font-weight:700">Tên người chơi</label>
+      <input id="iName" maxlength="18" placeholder="Ví dụ: An" autocomplete="nickname">
+      <div class="avs" id="avs"></div>
+      <p style="text-align:center;margin:16px 0 12px"><span class="pill" id="ptsPill">✦ 1.000 điểm miễn phí</span></p>
+      <button class="btn" id="bProf">VÀO SẢNH CHỜ</button>
+      <p class="foot">Điểm ảo chỉ để giải trí, không mua bán, không đổi ra tiền.</p>
+    </div>
+  </section>
+
+  <!-- 3 Sảnh -->
+  <section class="scr" id="s3">
+    <div class="row" style="align-items:flex-end;margin-bottom:10px">
+      <div><div class="eyebrow">SẢNH CHỜ</div><h2>Hội lô tô ngày Tết</h2><div class="mut" id="hello"></div></div>
+      <span class="pill" style="flex:none" id="lobPts">1000 điểm</span>
+    </div>
+    <div class="card">
+      <div class="eyebrow">CHƠI CÙNG BẠN BÈ</div>
+      <h3>Tạo phòng riêng</h3>
+      <p class="mut">Tạo phòng, gửi mã cho bạn bè. Bạn là chủ phòng và là người gọi số.</p>
+      <button class="btn" id="bCreate">+ TẠO PHÒNG ONLINE</button>
+      <div class="warn" id="onlineNote" hidden></div>
+      <label for="iCode" style="font-weight:700;display:block;margin-top:14px">Nhập mã phòng</label>
+      <div class="row mt" style="margin-top:6px"><input id="iCode" inputmode="numeric" maxlength="4" placeholder="Ví dụ: 0868"><button class="btn ghost" id="bJoin" style="flex:none;width:96px">Vào</button></div>
+      <button class="btn ghost mt" id="bLocal">Chơi thử với máy (4 bot)</button>
+      <button class="btn ghost mt" id="bEditProf" style="font-weight:600">Đổi tên / ảnh đại diện</button>
+    </div>
+    <div class="card" id="openCard">
+      <h3>Phòng đang mở</h3>
+      <p class="mut">Phòng online đang chờ người, cập nhật trực tiếp.</p>
+      <div id="openRooms"><p class="mut">Chưa có phòng nào đang mở.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 Phòng chờ  /  8 Ván mới -->
+  <section class="scr" id="s4">
+    <div class="row" style="align-items:flex-start;margin-bottom:10px">
+      <div><div class="eyebrow" id="wEyebrow">PHÒNG CHỜ</div><h2 id="wTitle">Hội xuân</h2><div class="mut" id="wMeta"></div></div>
+      <button class="chip" style="flex:none" id="bLeave">Rời phòng</button>
+    </div>
+    <div class="card" id="myTkCard" hidden>
+      <h3 id="myTkTitle">Vé của bạn</h3>
+      <div class="mt" id="myTk"></div>
+      <p class="foot">Số và vị trí của vé cố định vĩnh viễn.</p>
+    </div>
+    <div class="card">
+      <div class="row"><h3>Người chơi <span class="mut" id="pCount"></span></h3><span class="tag" style="flex:none">MC Hard-Teached</span></div>
+      <div class="pl mt" id="players"></div>
+      <div class="row mt" id="botRow"><button class="btn ghost" id="bAddBot">+ Thêm bot</button><button class="btn ghost" id="bDelBot">− Bớt bot</button></div>
+      <h3 class="mt" style="margin-top:16px">Mức điểm mỗi ván</h3>
+      <div class="stk mt" id="stakes"></div>
+      <p class="foot">Điểm ảo, không mua bán, không đổi tiền. Mọi người cùng một mức.</p>
+      <div id="hostOpts">
+        <h3 class="mt" style="margin-top:16px">Cách gọi số</h3>
+        <div class="stk mt" id="modes"></div>
+        <div class="stk mt" id="speeds"></div>
+      </div>
+      <button class="btn ghost mt" id="bCopy">Sao chép mã và link mời</button>
+    </div>
+    <div class="card" id="pickCard">
+      <h3>Chọn vé cố định</h3>
+      <p class="mut">10 màu · 20 vé · mỗi màu có A và B bổ sung đủ 90 số. Vé mờ là đã có người giữ.</p>
+      <div class="tp mt" id="tpick"></div>
+      <p class="mut mt" id="myPick"></p>
+    </div>
+    <div class="card webonly" id="voiceCard"><h3>Voice nói chuyện</h3><p class="mut">Bật mic để nói chuyện với cả phòng. MC đọc số không làm nhỏ tiếng bạn bè. Chạm vào người chơi để tắt hoặc bật tiếng riêng người đó.</p><div class="vbar"></div></div>
+    <button class="btn" id="bBegin">BẮT ĐẦU VÁN 1</button>
+    <button class="btn ghost mt" id="bStats4">Xem thống kê</button>
+  </section>
+
+  <!-- 5 Đang chơi -->
+  <section class="scr" id="s5">
+    <div class="row" style="align-items:flex-start;margin-bottom:10px">
+      <div><div class="eyebrow">ĐANG CHƠI</div><h2 id="gTitle">Ván 1</h2><div class="mut" id="gMeta"></div></div>
+      <button class="chip" style="flex:none" id="bStats5">Thống kê</button>
+    </div>
+    <div class="mc">
+      <div class="grid">
+        <div class="cur" id="cur">–</div>
+        <div><div class="who">MC</div><div class="nm">Hard-Teached</div><div class="vc" id="vcLbl"></div><div class="say" id="say" aria-live="polite"></div></div>
+      </div>
+      <div class="hist" id="hist"></div>
+      <div class="ctl" id="hostCtl">
+        <button id="bCall">Gọi số</button>
+        <button id="bAuto">Tự động: Tắt</button>
+      </div>
+      <div class="vc" id="guestCtl" style="margin-top:10px" hidden>Chủ phòng đang gọi số.</div>
+      <div class="ctl"><button id="bBoard" style="background:#ffffff22;color:#fbe6c0">Xem bảng 90 số</button></div>
+      <div class="board" id="board" hidden></div>
+    </div>
+    <div class="card">
+      <div id="gTk"></div>
+      <div class="pens" id="pens"></div>
+      <div class="big"><button class="cho" id="bCho">CHỜ!</button><button class="kinh" id="bKinh">KINH!</button></div>
+      <div class="vbar webonly"></div>
+      <div class="row mt"><button class="btn ghost" id="bUndo">Hoàn tác</button><button class="btn ghost" id="bClear">Xóa dấu</button></div>
+      <p class="mut mt" id="spect" hidden>Bạn vào giữa ván nên chờ ván sau nhé. Vé của bạn vẫn được giữ.</p>
+    </div>
+    <div class="card">
+      <h3>Người chơi</h3>
+      <div class="pl mt" id="gPlayers"></div>
+    </div>
+    <div class="card" id="chatCard">
+      <h3>Trò chuyện</h3>
+      <p class="mut noweb">Voice chat chỉ có ở bản web riêng của game. Ở đây dùng chat chữ và emoji.</p><div class="vbar webonly"></div>
+      <div class="chat" id="chat"></div>
+      <div class="row mt"><input id="iChat" maxlength="120" placeholder="Nhắn tin…"><button class="btn ghost" id="bSend" style="flex:none;width:80px">Gửi</button></div>
+      <div class="emo"><button>😂</button><button>😭</button><button>❤️</button><button>👏</button><button>🎉</button></div>
+    </div>
+  </section>
+
+  <!-- 6 KINH -->
+  <section class="scr" id="s6">
+    <div class="win">
+      <div style="font-size:44px" aria-hidden="true">🏆</div>
+      <h2>KINH RỒI!</h2>
+      <div class="names" id="wNames"></div>
+      <div id="wSub">Hard-Teached chúc mừng người chiến thắng!</div>
+      <div class="fl" style="color:var(--gold);font-size:22px;letter-spacing:20px;margin-top:10px" aria-hidden="true">✦✿✦</div>
+    </div>
+    <div class="card mt">
+      <h3>Điểm thay đổi</h3>
+      <div id="deltas" class="mt"></div>
+      <div class="row mt"><button class="btn ghost" id="bStats6">Thống kê</button><button class="btn" id="bNext">Ván tiếp theo</button></div>
+    </div>
+  </section>
+
+  <!-- 7 Thống kê / 9 Tổng kết -->
+  <section class="scr" id="s7">
+    <div class="eyebrow" id="stEyebrow">NHẬT KÝ</div>
+    <h2 id="stTitle">Thống kê buổi chơi</h2>
+    <p class="mut" id="stMeta"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <h3>Kết quả từng ván</h3>
+      <div class="scroll mt" id="tRounds"></div>
+      <h3 class="mt" style="margin-top:18px">Tổng hợp người chơi</h3>
+      <div class="scroll mt" id="tSum"></div>
+      <div class="row mt" id="stBtns"><button class="btn ghost" id="bBack">Quay lại</button><button class="btn" id="bEnd">KẾT THÚC</button></div>
+      <button class="btn mt" id="bHome" hidden>Về sảnh</button>
+    </div>
+  </section>
+
+  <p class="foot" id="foot">Điểm ảo miễn phí · Không tiền thật · Không quảng cáo</p>
+</div>
+
+<div class="modal" id="mSet" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <div class="sheet">
+    <div class="row"><h3 id="setH">Cài đặt âm thanh</h3><button class="chip" style="flex:none" data-close>Đóng</button></div>
+    <div class="sl"><label for="rMc">MC Hard-Teached <span id="vMc"></span></label><input type="range" id="rMc" min="0" max="100"></div>
+    <div class="sl"><label for="rMusic">Nhạc nền <span id="vMusic"></span></label><input type="range" id="rMusic" min="0" max="30"></div>
+    <div class="sl webonly"><label for="rVo">Voice bạn bè <span id="vVo"></span></label><input type="range" id="rVo" min="0" max="100"></div>
+    <div class="sl"><label for="rFx">Hiệu ứng game <span id="vFx"></span></label><input type="range" id="rFx" min="0" max="100"></div>
+    <div class="sl"><label for="selEng">Giọng MC</label>
+      <select id="selEng"><option value="auto">Giọng tiếng Việt chuẩn của máy (khuyên dùng)</option><option value="claude">Giọng MC dự phòng (có thể lơ lớ)</option><option value="off">Tắt tiếng MC (chỉ hiện chữ)</option></select></div>
+    <p class="mut" id="voiceInfo"></p>
+    <button class="btn ghost" id="bTest">Nghe thử: 1, 10, 15, 21, 24, 25, 65, 90</button>
+    <h3 class="mt" style="margin-top:18px">Nhạc của bạn</h3>
+    <p class="mut">Chọn file MP3 có trên máy. Nhạc chỉ lưu trên máy này. Game bốc ngẫu nhiên từng bài, phát trọn từ đầu tới cuối, hết danh sách mới trộn lại. Khi MC nói, nhạc tự giảm xuống 3%.</p>
+    <label class="btn ghost" for="iSongs" style="text-align:center">+ Thêm file nhạc</label>
+    <input type="file" id="iSongs" accept="audio/*,.mp3" multiple hidden>
+    <div id="songList" class="mt"></div>
+    <p class="mut" id="nowPlay"></p>
+  </div>
+</div>
+<div class="modal" id="mAsk" role="dialog" aria-modal="true"><div class="sheet"><h3 id="askT"></h3><p class="mut" id="askB"></p><div class="row"><button class="btn ghost" id="askNo">Thôi</button><button class="btn" id="askYes">Đồng ý</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const TK = {"game":"Lô Tô Hard-Teached","version":"1.0.0","fixed":true,"pairs":[{"color":"RED","name":"Đỏ","hex":"#E05B55","tickets":[{"id":"RED-A","grid":[[0,0,20,30,0,51,64,71,0],[3,12,0,31,42,0,0,0,81],[0,15,23,0,46,54,0,75,0],[5,0,26,35,0,0,65,0,83],[0,16,0,36,47,56,0,0,85],[6,0,27,0,0,57,67,76,0],[0,17,0,38,48,0,68,0,87],[8,0,28,0,49,58,0,78,0],[0,19,29,39,0,0,69,0,90]]},{"id":"RED-B","grid":[[0,0,21,32,40,0,60,0,80],[1,10,0,0,41,0,0,70,82],[0,11,0,0,0,50,61,72,84],[2,0,22,33,0,52,62,0,0],[4,0,24,0,43,53,0,73,0],[0,13,0,0,0,55,63,74,86],[0,0,0,34,0,59,66,77,88],[7,14,25,0,44,0,0,0,89],[9,18,0,37,45,0,0,79,0]]}]},{"color":"YELLOW","name":"Vàng","hex":"#F3D94D","tickets":[{"id":"YELLOW-A","grid":[[0,11,20,30,40,0,0,0,80],[0,0,21,0,41,0,60,71,82],[0,12,0,31,0,52,0,77,85],[2,0,22,0,0,0,61,78,86],[5,0,25,32,0,53,0,0,87],[6,13,0,0,42,54,66,0,0],[0,16,27,0,0,55,67,0,90],[0,18,0,37,45,59,68,0,0],[0,19,28,0,49,0,69,79,0]]},{"id":"YELLOW-B","grid":[[0,10,23,0,43,50,0,70,0],[0,0,24,33,44,51,0,0,81],[0,14,26,34,46,0,0,0,83],[1,0,29,35,0,56,0,0,84],[3,15,0,36,0,0,62,72,0],[4,17,0,38,0,0,63,73,0],[7,0,0,39,47,57,0,74,0],[8,0,0,0,48,0,64,75,88],[9,0,0,0,0,58,65,76,89]]}]},{"color":"GREEN","name":"Xanh lá","hex":"#77C96D","tickets":[{"id":"GREEN-A","grid":[[0,15,0,30,43,0,0,70,80],[0,0,0,32,0,52,60,72,82],[1,16,0,33,44,0,0,0,83],[2,18,23,0,0,55,64,0,0],[4,0,0,34,47,56,0,0,84],[6,19,24,0,0,0,0,76,89],[0,0,25,35,0,57,65,77,0],[0,0,27,37,0,58,69,78,0],[7,0,29,38,49,0,0,79,0]]},{"id":"GREEN-B","grid":[[3,10,0,0,40,0,61,0,81],[0,11,20,0,41,50,0,0,85],[0,12,0,0,42,51,62,71,0],[5,13,21,0,0,0,63,73,0],[0,14,0,0,45,53,66,74,0],[8,0,22,31,0,0,67,0,86],[0,17,0,36,46,54,0,0,87],[9,0,26,39,0,0,68,0,88],[0,0,28,0,48,59,0,75,90]]}]},{"color":"BLUE","name":"Xanh dương","hex":"#63B4E3","tickets":[{"id":"BLUE-A","grid":[[0,11,0,32,40,0,61,0,81],[0,0,20,0,0,50,63,72,82],[0,0,22,35,43,52,0,0,84],[2,0,0,0,44,54,0,75,85],[7,0,0,0,49,57,0,77,86],[0,14,24,0,0,58,65,0,87],[0,16,27,0,0,0,66,79,88],[8,17,0,38,0,0,67,0,89],[0,18,28,39,0,0,68,0,90]]},{"id":"BLUE-B","grid":[[1,10,0,0,41,0,60,70,0],[3,12,21,30,0,0,0,71,0],[4,0,23,31,42,0,0,73,0],[0,0,25,33,45,0,0,74,80],[5,13,26,0,46,51,0,0,0],[6,15,0,34,0,53,62,0,0],[0,0,29,0,47,55,0,76,83],[0,0,0,36,48,56,64,78,0],[9,19,0,37,0,59,69,0,0]]}]},{"color":"PINK","name":"Hồng","hex":"#E88AB8","tickets":[{"id":"PINK-A","grid":[[1,0,0,33,0,0,60,70,80],[0,10,0,34,41,0,62,72,0],[2,0,22,0,46,50,0,74,0],[3,11,0,0,0,0,63,76,85],[4,13,24,35,47,0,0,0,0],[0,15,0,36,0,0,66,77,88],[5,16,0,0,0,0,68,78,89],[6,17,0,38,48,0,0,0,90],[7,0,29,0,49,59,0,79,0]]},{"id":"PINK-B","grid":[[8,0,0,0,0,51,61,71,81],[9,0,0,30,0,52,64,0,82],[0,12,20,0,40,53,0,73,0],[0,14,21,31,0,54,65,0,0],[0,18,23,0,42,0,67,75,0],[0,0,25,32,0,55,69,0,83],[0,0,26,37,43,56,0,0,84],[0,19,27,0,44,57,0,0,86],[0,0,28,39,45,58,0,0,87]]}]},{"color":"PURPLE","name":"Tím","hex":"#B68CDB","tickets":[{"id":"PURPLE-A","grid":[[0,10,0,33,0,51,0,70,80],[3,0,20,0,0,52,63,0,83],[4,0,22,0,0,53,0,71,85],[5,14,0,36,45,0,0,0,86],[6,17,28,0,0,0,0,73,87],[7,0,0,0,0,56,64,74,88],[8,0,0,38,48,57,0,0,89],[0,19,0,39,0,58,66,79,0],[9,0,29,0,49,59,0,0,90]]},{"id":"PURPLE-B","grid":[[1,0,21,30,40,0,60,0,0],[0,0,0,31,41,50,61,72,0],[0,11,23,0,42,0,62,75,0],[0,12,24,32,43,0,0,76,0],[0,13,0,34,0,54,65,0,81],[0,0,0,0,44,55,67,77,82],[0,15,25,35,46,0,0,78,0],[2,16,26,37,0,0,68,0,0],[0,18,27,0,47,0,69,0,84]]}]},{"color":"ORANGE","name":"Cam","hex":"#F3A04A","tickets":[{"id":"ORANGE-A","grid":[[0,10,0,30,0,0,61,70,80],[2,11,0,31,0,51,0,71,0],[0,13,0,33,41,0,62,0,81],[3,14,0,34,44,55,0,0,0],[4,17,0,0,48,56,0,0,82],[5,18,20,36,0,0,64,0,0],[7,19,0,37,0,0,0,79,83],[0,0,24,38,49,0,65,0,85],[9,0,26,39,0,0,67,0,90]]},{"id":"ORANGE-B","grid":[[0,12,21,0,40,50,0,72,0],[1,0,22,0,42,0,60,0,84],[6,0,23,0,43,0,63,73,0],[8,0,0,32,45,52,0,0,86],[0,15,25,0,0,53,0,74,87],[0,0,0,35,0,54,66,75,88],[0,16,27,0,46,57,0,76,0],[0,0,28,0,0,58,68,77,89],[0,0,29,0,47,59,69,78,0]]}]},{"color":"BROWN","name":"Nâu","hex":"#916044","tickets":[{"id":"BROWN-A","grid":[[0,13,23,31,0,0,60,0,80],[0,15,0,0,43,53,0,71,81],[1,0,24,0,0,54,64,0,85],[2,0,25,0,0,55,65,73,0],[3,0,26,34,0,56,0,74,0],[4,17,27,35,44,0,0,0,0],[0,0,0,38,45,57,0,78,86],[5,19,0,0,48,59,0,79,0],[9,0,29,0,49,0,67,0,90]]},{"id":"BROWN-B","grid":[[0,0,20,30,40,50,0,0,82],[6,10,0,0,41,0,61,70,0],[0,11,0,32,42,51,62,0,0],[0,12,0,33,0,52,63,0,83],[0,0,0,0,46,58,66,72,84],[7,14,0,0,0,0,68,75,87],[8,0,21,36,0,0,69,0,88],[0,16,22,37,0,0,0,76,89],[0,18,28,39,47,0,0,77,0]]}]},{"color":"NUDE","name":"Nude","hex":"#E9C6AE","tickets":[{"id":"NUDE-A","grid":[[1,0,0,0,41,52,0,71,82],[0,11,22,0,0,53,0,72,86],[0,14,0,31,0,54,61,73,0],[0,0,23,32,42,57,0,74,0],[2,0,0,33,0,58,0,76,89],[4,16,0,36,43,0,65,0,0],[5,17,26,37,44,0,0,0,0],[7,0,29,0,45,0,0,78,90],[8,18,0,38,48,0,68,0,0]]},{"id":"NUDE-B","grid":[[0,0,0,30,40,0,60,70,80],[3,10,0,0,0,50,62,0,81],[0,0,20,34,46,0,63,0,83],[0,0,21,35,47,0,0,75,84],[0,12,24,0,0,51,64,0,85],[6,13,25,0,0,55,66,0,0],[0,0,0,39,49,0,67,77,87],[9,15,27,0,0,56,69,0,0],[0,19,28,0,0,59,0,79,88]]}]},{"color":"NAVY","name":"Xanh dương đậm","hex":"#21458E","tickets":[{"id":"NAVY-A","grid":[[0,11,20,32,0,0,60,70,0],[0,12,0,33,43,0,0,72,81],[5,0,23,0,0,0,62,74,82],[7,13,25,34,0,0,0,0,84],[0,0,26,0,44,50,63,0,85],[8,0,0,35,46,52,65,0,0],[0,14,28,37,0,53,0,0,87],[0,17,0,38,48,0,0,79,89],[0,18,29,39,0,59,0,0,90]]},{"id":"NAVY-B","grid":[[1,0,21,30,0,0,0,71,80],[2,10,0,0,40,51,0,73,0],[3,0,0,31,0,54,61,0,83],[0,15,0,36,0,0,64,75,86],[4,0,22,0,41,55,0,76,0],[0,16,0,0,42,0,66,77,88],[6,0,24,0,45,56,67,0,0],[0,19,0,0,47,57,68,78,0],[9,0,27,0,49,58,69,0,0]]}]}]};
+const TICKETS = {}, ORDER = [];
+TK.pairs.forEach(p => p.tickets.forEach(t => { TICKETS[t.id] = { id: t.id, grid: t.grid, hex: p.hex, name: p.name }; ORDER.push(t.id); }));
+const AV = ['🐯','🐱','🐶','🐰','🐼','🦊','🐻','🐸','🐵','🦁','🐹','🐨'];
+const PENS = [['Đỏ','#d62828'],['Xanh dương','#1f6fd1'],['Xanh lá','#1f9a4a'],['Vàng','#e0b100'],['Tím','#8a3fd1'],['Hồng','#e0509a'],['Cam','#ee7d1a'],['Nâu','#7a4a2a'],['Đen','#111111'],['Xanh dương đậm','#1b2f6e']];
+const STAKES = [2, 5, 10, 15];
+const SPEEDS = [['Nhanh', 1500], ['Vừa', 3500], ['Chậm', 6000]];
+const BOTS = [['Minh','🐱'],['Lan','🐰'],['Hùng','🐻'],['Thảo','🦊'],['Tú','🐵'],['Vy','🐹'],['Khoa','🦁'],['Mai','🐼']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const pick = a => a[rnd(a.length)];
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36).padStart(2,'0')).join('').slice(0, 10);
+function shuffle90() { const a = Array.from({length: 90}, (_, i) => i + 1); for (let i = 89; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const LS = { get(k, d) { try { const v = localStorage.getItem('ht_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ht_' + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---------- Đọc số tiếng Việt ---------- */
+const U = ['','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+function vi(n) {
+  if (n < 10) return U[n]; if (n === 10) return 'mười';
+  const t = Math.floor(n / 10), u = n % 10, s = t === 1 ? 'mười' : U[t] + ' mươi';
+  if (!u) return s; if (u === 1) return s + (t === 1 ? ' một' : ' mốt'); if (u === 5) return s + ' lăm'; if (u === 4 && t > 1) return s + ' tư';
+  return s + ' ' + U[u];
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const CALL = [v => `${cap(v)}! Con số ${v}!`, v => `Con số ${v}! ${cap(v)}!`, v => `Ra con ${v} nè bà con! ${cap(v)}!`, v => `${cap(v)}! ${cap(v)} nha!`];
+const GREET = ['Rồi bà con ơi, cầm bút lên nghen! Mình bắt đầu nào!', 'Chúc cả nhà một ván thiệt vui nha! Dò kỹ tờ vé của mình, số đầu tiên tới đây!', 'Hard-Teached xin chào bà con! Cầm bút lên, mình chơi nè!'];
+const GEN = ['Có ai kinh chưa?', 'Có ai hò chưa? Đang đợi con số mấy?', 'Có ai kinh chưa bà con ơi?', 'Có ai hò hẹn gì chưa? Hò hẹn thì nhớ nói lên nha!', 'Bà con dò kỹ nghen, đừng bỏ sót số nào!', 'Ủa, sao im re hết trơn vậy ta?', 'Mình chơi vui là chính, chơi thua không quạo!'];
+const HOT = ['Trời ơi, tới khúc hồi hộp rồi đây!', 'Ai còn thiếu một con nữa thì lên tiếng coi nào!', 'Tim ai đang đập thình thịch rồi nè?', 'Đừng có mừng hụt nha quý vị!', 'Bình tĩnh nha, chơi thua không quạo!'];
+const ASK = [v => `Có ai đợi con ${v} không?`, v => `Có ai đang chờ con số ${v} không ta?`, v => `Ai đang đợi con ${v} thì chuẩn bị nha!`];
+const CHO_L = ['Có người chờ rồi bà con ơi! Hồi hộp quá!', 'Ối, có người báo chờ rồi kìa!', 'Có người chờ rồi đó nha, ai cũng ráng lên!'];
+
+/* ---------- Thư viện giọng MC đã tạo sẵn (VieNeu-TTS) ---------- */
+const MCST = {}; ({"version":1,"engine":"VieNeu-TTS v3 Turbo (Apache-2.0), giọng có sẵn","styles":[{"id":"nu01","name":"Nữ 01","gender":"f","desc":"Miền Nam, nhí nhảnh, dễ thương","voice":"Mỹ Duyên","tempo":1.05,"call":"{V} nè! Con {v}!","ask":"Ủa alo alo, có ai đợi con {v} không dạ?","lines":{"greet":"Chào cả nhà nha! Cầm bút lên nè, mình bắt đầu liền nha!","gen1":"Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Có ai hò hẹn gì chưa? Hò hẹn thì nhớ nói lên nha!","gen4":"Dò kỹ nha cả nhà, đừng bỏ sót con nào nghen!","hot1":"Trời đất ơi, hồi hộp quá à!","hot2":"Ai còn thiếu một con thì nói chị nghe coi!","hot3":"Tim ai đang đập thình thịch rồi nè?","cho":"Có người chờ rồi kìa! Hồi hộp ghê!","wait":"Có người kinh rồi! Đợi xíu nha, để dò vé cái đã!","win":"Ối trời ơi, kinh rồi kinh rồi! Chúc mừng nha! Ván sau mình phục thù, chơi thua không quạo nghen!","tie":"Trời ơi kinh trùng luôn! Chúc mừng hết nha! Chơi thua không quạo nghen!","prep":"Chuẩn bị cây bút nha!","end90":"Hết chín mươi số rồi nè! Ai đủ hàng thì bấm kinh nha!"}},{"id":"nu02","name":"Nữ 02","gender":"f","desc":"Đanh đá, chọc ghẹo vui vẻ","voice":"Thục Đoan","tempo":1.04,"call":"Con {v}! {V} đó, nghe chưa!","ask":"Có ai đợi con {v} không? Nói lẹ coi!","lines":{"greet":"Rồi rồi, cầm bút lên! Ai ngồi đó mơ màng là thua ráng chịu nha!","gen1":"Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Ủa sao im re hết trơn vậy? Ngủ hết rồi hả?","gen4":"Dò cho kỹ vô, đừng có để sót rồi khóc nha!","hot1":"Rồi, tới khúc gay cấn rồi đó nha!","hot2":"Ai thiếu một con thì la lên coi, đừng có giấu!","hot3":"Đừng có mừng hụt nha quý vị!","cho":"Ối, có người chờ rồi kìa! Mấy người kia lo đi!","wait":"Có người kinh rồi! Khoan, để coi có kinh thiệt không đã!","win":"Kinh rồi đó! Chúc mừng nha! Mấy người thua thì ván sau ráng lên, chơi thua không quạo!","tie":"Kinh trùng luôn hả trời! Chúc mừng hết! Chơi thua không quạo nha!","prep":"Cầm bút lên chưa đó?","end90":"Hết số rồi! Ai đủ hàng mà chưa bấm kinh là thôi nha!"}},{"id":"nu03","name":"Nữ 03","gender":"f","desc":"Hài hước, cười nhiều","voice":"Kim Thanh","tempo":1.03,"call":"{V}! [cười] Con số {v} nghen!","ask":"Có ai chờ con {v} không ta? [cười]","lines":{"greet":"[cười] Chào bà con cô bác! Cầm bút lên, mình chơi cho vui nha!","gen1":"Có ai kinh chưa? [cười]","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Mình chơi vui là chính, chơi thua không quạo nha! [cười]","gen4":"Ai nãy giờ chưa trúng con nào thì bình tĩnh nha!","hot1":"[cười] Trời ơi, tới khúc hồi hộp rồi đây!","hot2":"Ai còn thiếu một con nữa thì lên tiếng coi nào!","hot3":"Tim ai đang đập thình thịch rồi nè? [cười]","cho":"Có người chờ rồi bà con ơi! [cười]","wait":"Có người kinh rồi! Đợi xíu nha bà con!","win":"[cười] Ối trời ơi, có người kinh rồi! Xin chúc mừng! Chơi thua không quạo nghen!","tie":"[cười] Kinh trùng rồi bà con ơi! Chúc mừng hết luôn!","prep":"Chuẩn bị nha! [cười]","end90":"Hết chín mươi số rồi! Ai đủ hàng bấm kinh lẹ nha!"}},{"id":"nu04","name":"Nữ 04","gender":"f","desc":"Hoạt náo hội chợ","voice":"Thùy Dung","tempo":1.06,"call":"Ra rồi ra rồi! Con {v}! {V}!","ask":"Bà con ơi, có ai đợi con {v} không?","lines":{"greet":"Xin chào bà con hội xuân! Lô tô Hard-Teached bắt đầu rồi đây!","gen1":"Có ai kinh chưa bà con ơi?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Hội xuân vui quá trời! Dò kỹ nghen bà con!","gen4":"Bà con dò kỹ nghen, đừng bỏ sót số nào!","hot1":"Tới khúc hồi hộp nhất rồi bà con ơi!","hot2":"Ai còn thiếu một con thì lên tiếng coi nào!","hot3":"Hồi hộp quá, hồi hộp quá!","cho":"Có người chờ rồi! Cả hội xuân hồi hộp nè!","wait":"Có người kinh rồi! Bà con đợi xíu, dò vé liền!","win":"Ối trời ơi! Có người kinh rồi bà con ơi! Xin chúc mừng! Còn ai chưa kinh thì ván sau phục thù nghen!","tie":"Kinh trùng rồi bà con ơi! Chúc mừng tất cả!","prep":"Chuẩn bị cây bút nha bà con!","end90":"Hết chín mươi số rồi bà con ơi! Ai đủ hàng bấm kinh nha!"}},{"id":"nu05","name":"Nữ 05","gender":"f","desc":"Cao giọng, kéo dài chữ","voice":"Ngọc Trân","tempo":0.94,"call":"Con số... {v}! {V}!","ask":"Có ai... đợi con {v}... không?","lines":{"greet":"Xin chào... cả nhà! Cầm bút lên... mình bắt đầu nè!","gen1":"Có ai... kinh chưa?","gen2":"Có ai hò chưa? Đang đợi... con số mấy?","gen3":"Dò kỹ nha... cả nhà ơi!","gen4":"Chơi vui là chính... chơi thua không quạo!","hot1":"Hồi hộp... quá trời hồi hộp!","hot2":"Ai còn thiếu... một con nữa... thì nói nha!","hot3":"Đừng có... mừng hụt nha!","cho":"Có người... chờ rồi đó nha!","wait":"Có người... kinh rồi! Đợi xíu nha!","win":"Kinh rồi... kinh rồi! Xin chúc mừng! Chơi thua không quạo nghen!","tie":"Kinh trùng... luôn rồi! Chúc mừng hết nha!","prep":"Chuẩn bị... cây bút nha!","end90":"Hết chín mươi số... rồi nha! Ai đủ hàng bấm kinh nha!"}},{"id":"nam01","name":"Nam 01","gender":"m","desc":"Miền Tây, hài hước","voice":"Thái Sơn","tempo":1.03,"call":"{V} nghen bà con! Con {v}!","ask":"Bà con cô bác ơi, có ai chờ con {v} hông? Có hông ta?","lines":{"greet":"Bà con cô bác ơi! Cầm bút lên nghen, mình chơi lô tô cho vui nè!","gen1":"Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Ủa, sao im re hết trơn vậy ta?","gen4":"Dò kỹ nghen bà con, sót một con là tiếc hùi hụi à nha!","hot1":"Rồi, tới công chuyện luôn rồi bà con ơi!","hot2":"Ai thiếu một con thì la lên cho tui nghe coi!","hot3":"Tim ai đập thình thịch rồi đó nghen!","cho":"Có người chờ rồi bà con ơi! Hồi hộp quá xá!","wait":"Có người kinh rồi! Đợi tui dò vé xíu nghen!","win":"Ối trời đất ơi! Kinh rồi bà con ơi! Chúc mừng nghen! Ván sau mình phục thù, chơi thua không quạo!","tie":"Kinh trùng luôn bà con ơi! Chúc mừng hết trơn!","prep":"Chuẩn bị cây bút nghen!","end90":"Hết chín mươi số rồi nghen! Ai đủ hàng bấm kinh lẹ lên!"}},{"id":"nam02","name":"Nam 02","gender":"m","desc":"Trầm ấm, duyên dáng","voice":"Đức Trí","tempo":0.98,"call":"Con số {v}. {V}.","ask":"Có ai đang chờ con số {v} không ta?","lines":{"greet":"Xin chào cả nhà. Mời mọi người cầm bút, mình bắt đầu ván mới nhé.","gen1":"Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Mọi người dò kỹ nhé, đừng bỏ sót số nào.","gen4":"Mình chơi vui là chính, chơi thua không quạo nhé.","hot1":"Ván chơi đang tới hồi hồi hộp rồi đây.","hot2":"Ai còn thiếu một số, nhớ báo chờ nhé.","hot3":"Bình tĩnh nha, sắp có người kinh rồi đó.","cho":"Đã có người báo chờ. Mọi người chú ý nhé.","wait":"Có người kinh rồi. Đợi một chút để dò vé nhé.","win":"Đã có người kinh. Xin chúc mừng! Hẹn mọi người phục thù ở ván sau nhé.","tie":"Kinh trùng rồi. Xin chúc mừng tất cả.","prep":"Chuẩn bị nhé.","end90":"Đã gọi hết chín mươi số. Ai đủ hàng xin bấm kinh."}},{"id":"nam03","name":"Nam 03","gender":"m","desc":"Nhí nhố, tinh nghịch","voice":"Adam","tempo":1.07,"call":"Í ẹ, con {v}! {V} nè!","ask":"Ê ê, có ai đợi con {v} không? Giơ tay lên coi!","lines":{"greet":"Hế lô cả nhà! Cầm bút lên lẹ lên, chơi thôi!","gen1":"Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Ủa alo, còn ai thức không vậy?","gen4":"Dò kỹ nha, sót một con là quê lắm đó!","hot1":"Úi, gay cấn quá trời gay cấn!","hot2":"Ai thiếu một con thì hú lên coi!","hot3":"Đừng mừng hụt nha mấy bạn ơi!","cho":"Có đứa chờ rồi kìa! Hồi hộp ghê!","wait":"Có người kinh rồi! Khoan khoan, để dò cái đã!","win":"Kinh rồi kinh rồi! Chúc mừng nha! Mấy bạn thua thì ván sau gỡ lại, chơi thua không quạo!","tie":"Kinh trùng luôn! Hay quá trời! Chúc mừng hết nha!","prep":"Cầm bút chắc chưa đó?","end90":"Hết số rồi nha! Ai đủ hàng bấm kinh lẹ lẹ!"}},{"id":"nam04","name":"Nam 04","gender":"m","desc":"MC hội chợ, sôi động","voice":"Minh Triết","tempo":1.06,"call":"{V}! {V}! Con số {v}!","ask":"Bà con ơi! Có ai đang đợi con {v} không?","lines":{"greet":"Kính chào bà con hội chợ! Lô tô Hard-Teached xin bắt đầu! Cầm bút lên nào!","gen1":"Có ai kinh chưa bà con ơi?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Bà con dò kỹ nghen, đừng bỏ sót số nào!","gen4":"Không khí hội xuân nóng quá rồi bà con ơi!","hot1":"Trời ơi, tới khúc hồi hộp rồi đây!","hot2":"Ai còn thiếu một con nữa thì lên tiếng coi nào!","hot3":"Tim ai đang đập thình thịch rồi nè?","cho":"Có người chờ rồi bà con ơi! Hồi hộp quá!","wait":"Có người kinh rồi! Đợi Hard-Teached dò vé xíu nha bà con!","win":"Ối trời ơi! Có người kinh rồi bà con ơi! Xin chúc mừng! Còn ai chưa kinh thì ván sau mình phục thù, chơi thua không quạo nghen!","tie":"Kinh trùng rồi bà con ơi! Xin chúc mừng tất cả!","prep":"Chuẩn bị cây bút nha!","end90":"Đã gọi hết chín mươi số rồi! Ai đủ hàng bấm kinh nha!"}},{"id":"nam05","name":"Nam 05","gender":"m","desc":"Robot hài hước, biểu cảm","voice":"Quang Sơn","tempo":1.02,"call":"Tít tít! Số {v}! {V}!","ask":"Tít tít! Hệ thống hỏi: có ai đợi con {v} không?","lines":{"greet":"Tít tít! Hệ thống MC đã khởi động! Mời bà con cầm bút!","gen1":"Tít tít! Có ai kinh chưa?","gen2":"Có ai hò chưa? Đang đợi con số mấy?","gen3":"Hệ thống phát hiện bà con im lặng quá! Vui lên nào!","gen4":"Đề nghị bà con dò vé thật kỹ!","hot1":"Tít tít! Hệ thống phát hiện có người sắp kinh!","hot2":"Ai còn thiếu một số, đề nghị báo chờ!","hot3":"Đề nghị quý vị giữ bình tĩnh. Chơi thua không quạo!","cho":"Tít tít! Có người báo chờ!","wait":"Tít tít! Có người kinh! Đang kiểm tra vé!","win":"Tít tít! Xác nhận kinh hợp lệ! Xin chúc mừng! Chơi thua không quạo!","tie":"Tít tít! Kinh trùng! Chúc mừng tất cả!","prep":"Tít tít! Chuẩn bị!","end90":"Hệ thống đã gọi hết chín mươi số! Ai đủ hàng bấm kinh!"}}]}).styles.forEach(x => MCST[x.id] = x);
+let LIB = null;
+const p2 = n => String(n).padStart(2, '0');
+const fillT = (tpl, n) => { const v = vi(n); return tpl.replace(/\{V\}/g, cap(v)).replace(/\{v\}/g, v); };
+const clean = t => String(t).replace(/\[[^\]]*\]\s*/g, '').replace(/\s+/g, ' ').trim();
+function loadLib() { if (!WEB) return; fetch('voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => { if (m && Array.isArray(m.voices)) { LIB = m.voices.map(v => v.id).filter(id => MCST[id]); if (!LIB.length) LIB = null; MC.label(); } }).catch(() => {}); }
+function styleOf() { return LIB && S && S.vv && MCST[S.vv] ? MCST[S.vv] : null; }
+function L(kind, n) {
+  const st = styleOf();
+  if (st) {
+    if (kind === 'call') return { t: fillT(st.call, n), k: 'n' + p2(n) };
+    if (kind === 'ask') return { t: fillT(st.ask, n), k: 'q' + p2(n) };
+    const keys = Object.keys(st.lines).filter(k => k.replace(/\d+$/, '') === kind); const k = keys.length ? pick(keys) : null;
+    if (k) return { t: st.lines[k], k };
+  }
+  const F = { greet: GREET, gen: GEN, hot: HOT, cho: CHO_L, wait: ['Có người kinh rồi! Đợi Hard-Teached dò vé xíu nha bà con…'], prep: ['Chuẩn bị cây bút nha…'], end90: ['Đã gọi hết chín mươi số rồi! Ai đủ hàng thì bấm KINH nha!'], win: ['Ối trời ơi! Có người kinh rồi bà con ơi! Xin chúc mừng! Còn những ai chưa kinh thì ván sau mình phục thù. Chơi thua không quạo nghen!'], tie: ['Ối trời ơi! Kinh trùng rồi bà con ơi! Xin chúc mừng tất cả! Chơi thua không quạo nghen!'] };
+  if (kind === 'call') return { t: pick(CALL)(vi(n)) };
+  if (kind === 'ask') return { t: pick(ASK)(vi(n)) };
+  return { t: pick(F[kind] || ['']) };
+}
+const mcEl = new Audio(); mcEl.preload = 'auto';
+let mcUnlocked = false;
+function unlockMc() { if (mcUnlocked) return; mcUnlocked = true; try { mcEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; mcEl.play().then(() => mcEl.pause()).catch(() => {}); } catch (e) {} }
+function playFile(url) {
+  return new Promise(res => {
+    let done = false; const fin = ok => { if (!done) { done = true; mcEl.onended = mcEl.onerror = null; res(ok); } };
+    mcEl.onended = () => fin(true); mcEl.onerror = () => fin(false);
+    mcEl.src = url; mcEl.volume = Math.min(1, cfg.mc / 100);
+    mcEl.play().catch(() => fin(false)); setTimeout(() => fin(true), 12000);
+  });
+}
+function prefetchVoice(id) { if (!LIB || !id) return; const keys = []; for (let n = 1; n <= 90; n++) keys.push('n' + p2(n)); keys.push(...Object.keys(MCST[id].lines)); let i = 0; const next = () => { if (i >= keys.length) return; fetch('voices/' + id + '/' + keys[i++] + '.mp3').catch(() => {}).finally(next); }; for (let k = 0; k < 4; k++) next(); }
+
+/* ---------- Hồ sơ & cài đặt ---------- */
+let prof = LS.get('prof', null);
+const cfg = Object.assign({ voice: 100, mc: 100, music: 15, fx: 40, musicOn: true, engine: 'auto' }, LS.get('cfg', {}));
+if (!cfg.v2) { cfg.music = 20; cfg.v2 = 1; }
+if (!cfg.v3) { cfg.engine = 'auto'; cfg.v3 = 1; }
+if (cfg.voice == null) cfg.voice = 100;
+const saveProf = () => LS.set('prof', prof), saveCfg = () => LS.set('cfg', cfg);
+
+/* ---------- Âm thanh: nhạc nền tự soạn + hiệu ứng ---------- */
+let AC = null, songGain = null, songEl = null, SONGS = [], songQ = [], curSong = null, musGain = null, fxGain = null, musT = null, step = 0, nextT = 0, speaking = 0;
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  musGain = AC.createGain(); musGain.connect(AC.destination); songGain = AC.createGain(); songGain.connect(AC.destination);
+  fxGain = AC.createGain(); fxGain.connect(AC.destination);
+  applyVol(); startMusic(); playSongs();
+}
+function musicLevel() { return cfg.musicOn ? (speaking ? Math.min(.03, cfg.music / 100) : cfg.music / 100) : 0; }
+function applyVol() { if (!AC) return; musGain.gain.setTargetAtTime(SONGS.length ? 0 : musicLevel() * .6, AC.currentTime, .15); songGain.gain.setTargetAtTime(musicLevel(), AC.currentTime, .15); fxGain.gain.setTargetAtTime(cfg.fx / 100 * .5, AC.currentTime, .05); }
+// Giai điệu ngũ cung (C D F G A) — tự soạn, không lời
+const MEL = [72,74,77,79,81,79,77,74, 72,74,77,74,72,69,67,0, 67,69,72,74,77,74,72,69, 72,74,72,69,67,0,72,0, 79,81,84,81,79,77,79,81, 77,79,77,74,72,74,77,0, 74,77,79,77,74,72,69,72, 74,72,69,67,72,0,0,0];
+const BASS = [48,48,53,53,55,55,48,48];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(t, f, dur, type, vol, dest) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); }
+function startMusic() {
+  if (musT) return; nextT = AC.currentTime + .1;
+  musT = setInterval(() => {
+    while (nextT < AC.currentTime + .3) {
+      const e = .227, m = MEL[step % MEL.length];
+      if (m && !SONGS.length) { tone(nextT, hz(m), .35, 'triangle', .22, musGain); tone(nextT, hz(m + 12), .18, 'sine', .05, musGain); }
+      if (step % 8 === 0) tone(nextT, hz(BASS[(step / 8) % 8]), .9, 'sine', .3, musGain);
+      if (step % 4 === 2) tone(nextT, 1800, .04, 'square', .03, musGain);
+      nextT += e; step++;
+    }
+  }, 100);
+}
+/* Nhạc người dùng chọn (IndexedDB) */
+function idb() { return new Promise((res, rej) => { try { const r = indexedDB.open('ht_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); }
+async function idbAll() { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch (e) { return []; } }
+async function idbPut(o) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('songs', 'readwrite'); t.objectStore('songs').put(o); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbDel(id) { try { const db = await idb(); db.transaction('songs', 'readwrite').objectStore('songs').delete(id); } catch (e) {} }
+async function loadSongs() { SONGS = (await idbAll()).sort((a, b) => a.t - b.t); renderSongs(); applyVol(); }
+function renderSongs() {
+  const el = $('songList'); if (!el) return;
+  el.innerHTML = SONGS.length ? SONGS.map(x => `<div class="dl"><span>♫ ${esc(x.name)}</span><button class="chip" data-del="${esc(x.id)}">Xóa</button></div>`).join('') : '<p class="mut">Chưa có bài nào, đang phát giai điệu tạm tự soạn.</p>';
+  $('nowPlay').textContent = curSong ? 'Đang phát: ' + curSong.name : '';
+}
+function playSongs() {
+  if (!AC || !SONGS.length) return;
+  if (!songEl) { songEl = new Audio(); songEl.preload = 'auto'; try { AC.createMediaElementSource(songEl).connect(songGain); } catch (e) {} songEl.onended = nextSong; songEl.onerror = nextSong; }
+  if (songEl.src && !songEl.ended && curSong && SONGS.some(x => x.id === curSong.id)) { if (songEl.paused) songEl.play().catch(() => {}); return; }
+  nextSong();
+}
+function nextSong() {
+  if (!songEl) return playSongs();
+  if (!SONGS.length) { if (songEl) songEl.pause(); curSong = null; renderSongs(); return; }
+  songQ = songQ.filter(id => SONGS.some(x => x.id === id));
+  if (!songQ.length) { songQ = SONGS.map(x => x.id); for (let i = songQ.length - 1; i > 0; i--) { const j = rnd(i + 1); [songQ[i], songQ[j]] = [songQ[j], songQ[i]]; } if (curSong && songQ.length > 1 && songQ[0] === curSong.id) songQ.push(songQ.shift()); }
+  curSong = SONGS.find(x => x.id === songQ.shift());
+  if (songEl.src) URL.revokeObjectURL(songEl.src);
+  songEl.src = URL.createObjectURL(curSong.blob); songEl.currentTime = 0; songEl.play().catch(() => {}); renderSongs();
+}
+function fx(kind) { if (!AC || !cfg.fx) return; const t = AC.currentTime; if (kind === 'ding') { tone(t, 1046, .5, 'sine', .4, fxGain); tone(t + .08, 1568, .6, 'sine', .25, fxGain); } else if (kind === 'tap') tone(t, 660, .08, 'triangle', .3, fxGain); else if (kind === 'win') [523,659,784,1046].forEach((f, i) => tone(t + i * .12, f, .5, 'triangle', .35, fxGain)); }
+
+/* ---------- MC: giọng đọc ---------- */
+const MC = {
+  ct: null, ctTried: false, q: [], running: false, round: { g: 'f', seed: 0, cv: 'airy' },
+  vVoices() { try { return speechSynthesis.getVoices().filter(v => /^vi([-_]|$)/i.test(v.lang)); } catch (e) { return []; } },
+  gender(v) { const n = v.name + ' ' + (v.voiceURI || ''); if (/female|HoaiMy|Linh|\bMy\b|nữ|gft|x-vic|x-vie/i.test(n)) return 'f'; if (/\bmale|NamMinh|\bAn\b|\bNam\b|x-vid|x-vif/i.test(n)) return 'm'; return '?'; },
+  devVoice() { let vs = this.vVoices(); if (!vs.length) return null; const good = vs.filter(v => /natural|neural|online|enhanced|premium|google/i.test(v.name)); if (good.length) vs = good; let c = vs.filter(v => this.gender(v) === this.round.g); if (!c.length) c = vs; return c[this.round.seed % c.length]; },
+  engine() { if (cfg.engine === 'off' || cfg.mc === 0) return 'off'; if (cfg.engine === 'claude' && this.ct) return 'claude'; if (this.devVoice()) return 'device'; return this.ct ? 'claude' : 'device'; },
+  setRound(g, seed) { const CV = ['buttery','airy','glassy','rounded']; this.round = { g, seed, cv: CV[seed % 4] }; this.label(); },
+  label() {
+    const e = this.engine(); let s; const stl = styleOf();
+    if (stl && e !== 'off') s = 'Giọng ' + stl.name + ' · ' + stl.desc;
+    else if (e === 'off') s = 'MC đang tắt tiếng, chỉ hiện chữ';
+    else if (e === 'claude') s = ({ buttery: 'Giọng nghiêm túc', airy: 'Giọng nhí nhố', glassy: 'Giọng hài hước', rounded: 'Giọng vui tươi' })[this.round.cv] + ' (đổi ngẫu nhiên mỗi ván)';
+    else { const v = this.devVoice(); s = v ? 'Giọng ' + (this.gender(v) === 'm' ? 'nam' : this.gender(v) === 'f' ? 'nữ' : '') + ' · ' + v.name : 'Máy chưa có giọng tiếng Việt, MC tạm dùng giọng dự phòng hoặc chỉ hiện chữ (xem Cài đặt)'; }
+    $('vcLbl').textContent = s; return s;
+  },
+  say(text, k, v) { return new Promise(res => { this.q.push({ text, k, v, res }); if (this.q.length > 4) { const d = this.q.shift(); d.res(); } this.pump(); }); },
+  async pump() {
+    if (this.running) return; this.running = true;
+    while (this.q.length) { const it = this.q.shift(); $('say').textContent = '“' + clean(it.text) + '”'; await this.speak(it.text, it.k, it.v); it.res(); }
+    this.running = false;
+  },
+  async speak(text, k, v) {
+    if (k && v && LIB && LIB.includes(v) && cfg.engine !== 'off' && cfg.mc > 0) { speaking++; applyVol(); let ok = false; try { ok = await playFile('voices/' + v + '/' + k + '.mp3'); } finally { speaking--; applyVol(); } if (ok) return; }
+    text = clean(text);
+    const e = this.engine(), est = Math.min(4500, 500 + text.length * 65);
+    speaking++; applyVol();
+    try {
+      if (e === 'claude') { try { await Promise.race([this.ct.speak(text, { voice: this.round.cv, language: 'vi' }), sleep(15000)]); } catch (err) { if (!this.devVoice()) await sleep(est); else await this.dev(text); } }
+      else if (e === 'device' && this.devVoice()) await this.dev(text);
+      else await sleep(est);
+    } finally { speaking--; applyVol(); }
+  },
+  dev(text) {
+    return new Promise(res => {
+      const v = this.devVoice(); if (!v) return res();
+      const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.volume = cfg.mc / 100; u.rate = 1; u.pitch = 1;
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 110);
+      try { speechSynthesis.speak(u); } catch (e) { fin(); }
+    });
+  },
+  stop() { this.q.forEach(i => i.res()); this.q = []; try { speechSynthesis.cancel(); } catch (e) {} try { this.ct && this.ct.stop(); } catch (e) {} }
+};
+try { speechSynthesis.onvoiceschanged = () => { MC.label(); voiceInfo(); }; } catch (e) {}
+
+/* ---------- Trạng thái ---------- */
+let S = null, IS_HOST = false, MODE = 'local', ROOM = null, G = null, hostPeer = null;
+let deck = [], busy = false, autoT = null, sinceBan = 9, winT = null, choQ = [], botFlags = {}, rounds = [], chatLog = [];
+let marks = {}, undoS = [], pen = 0, myRound = 0, backTo = 's5', paidRound = 0, lastSeen = {}, peerPid = {};
+const me = () => S && S.players.find(p => p.pid === prof.pid);
+const tkUsed = id => S.players.some(p => p.tk === id);
+const calledSet = () => new Set(S.called);
+const rowsOf = id => TICKETS[id].grid.map(r => r.filter(Boolean));
+function rowFull(id, cs) { return rowsOf(id).some(r => r.every(n => cs.has(n))); }
+function rowFour(id, cs) { return rowsOf(id).some(r => r.filter(n => cs.has(n)).length === 4); }
+
+/* ---------- Màn hình ---------- */
+const STEP = { s1: 0, s2: 1, s3: 2, s4: 3, s5: 3, s6: 3, s7: 3 };
+let cur = 's1';
+function show(id) { cur = id; document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); [...$('steps').children].forEach((s, i) => s.classList.toggle('on', i === STEP[id])); window.scrollTo(0, 0); render(); }
+let tT; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 2600); }
+function ask(title, body) { return new Promise(res => { $('askT').textContent = title; $('askB').textContent = body; $('mAsk').classList.add('on'); $('askYes').onclick = () => { $('mAsk').classList.remove('on'); res(true); }; $('askNo').onclick = () => { $('mAsk').classList.remove('on'); res(false); }; }); }
+
+/* ---------- Vé ---------- */
+function ring(c) { return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c9 0 16 6.5 16 15.5S29.5 36 20 36 4 29 4 20 11.5 4.2 21.5 4.6" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" opacity=".9"/></svg>`; }
+function ticketHTML(id, interactive) {
+  const t = TICKETS[id];
+  const blk = rows => `<div class="tg">${rows.map(r => r.map(n => n ? `<div class="n" data-n="${n}" role="button" aria-label="Số ${n}${marks[n] ? ', đã đánh dấu' : ''}">${n}${marks[n] && interactive ? ring(marks[n]) : ''}</div>` : '<div></div>').join('')).join('')}</div>`;
+  const g = t.grid;
+  return `<div class="tk" style="--tc:${t.hex}"><div class="hd"><i>✿✿✿</i>HARD-TEACHED<i>✿✿✿</i></div>${blk(g.slice(0, 3))}<div class="bn"><span>Chơi thua không quạo</span><b>${t.id}</b></div>${blk(g.slice(3, 6))}<div class="bn"><span>Tài lộc đầy nhà</span><b>45 số</b></div>${blk(g.slice(6, 9))}<div class="ft">HARD-TEACHED TỐT NHẤT</div></div>`;
+}
+function tapNum(n) {
+  const p = me(); if (!p || !S || !(S.phase === 'play' || S.phase === 'kinh') || !S.parts.includes(p.pid)) return;
+  undoS.push([n, marks[n] || null]); if (undoS.length > 100) undoS.shift();
+  if (marks[n]) delete marks[n]; else marks[n] = PENS[pen][1];
+  fx('tap'); renderTicket();
+}
+
+/* ---------- Host: điều khiển ván ---------- */
+function newRoom(mode, code) {
+  S = { code, mode, host: prof.pid, hname: prof.name, players: [], stake: 5, phase: 'wait', round: 1, called: [], parts: [], cho: [], win: [], delta: {}, cm: 'manual', sp: 1, vg: 'f', vs: 0, auto: false };
+  rounds = []; chatLog = [{ n: 'Hard-Teached', t: 'Chào mừng đến hội lô tô!' }]; marks = {}; undoS = []; paidRound = 0;
+  addPlayer({ pid: prof.pid, name: prof.name, av: prof.av, bal: prof.bal });
+  const fav = LS.get('fav', null); if (fav && TICKETS[fav]) me().tk = fav; else me().tk = 'RED-A';
+}
+function addPlayer(o) { if (S.players.length >= 20) return null; const p = { pid: o.pid, name: o.name, av: o.av, bal: o.bal, tk: null, rd: false, bot: !!o.bot, off: false }; S.players.push(p); return p; }
+function freeTk() { return ORDER.filter(id => !tkUsed(id)); }
+function addBot() {
+  if (S.players.length >= 20) return toast('Phòng đã đủ 20 người');
+  const used = new Set(S.players.map(p => p.name)); const b = BOTS.find(x => !used.has(x[0] + ' (bot)')); if (!b) return toast('Hết bot rồi');
+  const p = addPlayer({ pid: 'bot-' + uid(), name: b[0] + ' (bot)', av: b[1], bal: 1000, bot: true }); const f = freeTk(); p.tk = pick(f); p.rd = true;
+}
+function delBot() { if (S.phase === 'play') return; const i = S.players.map(p => p.bot).lastIndexOf(true); if (i >= 0) S.players.splice(i, 1); }
+
+async function startRound() {
+  if (!IS_HOST || S.phase === 'play') return;
+  S.players = S.players.filter(p => !p.off);
+  const ps = S.players.filter(p => p.tk);
+  if (ps.length < 2) return toast('Cần ít nhất 2 người có vé để bắt đầu');
+  if (ps.length > 20) return;
+  ps.forEach(p => { if (p.bal < S.stake) { p.bal += 1000; p.refill = (p.refill || 0) + 1000; sys(p.name + ' được cấp lại 1.000 điểm miễn phí.'); } });
+  S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
+  S.vg = rnd(2) ? 'f' : 'm'; S.vs = rnd(1000); { const o = LIB ? LIB.filter(id => id !== S.vv) : []; S.vv = LIB ? pick(o.length ? o : LIB) : null; } prefetchVoice(S.vv); botFlags = {}; sinceBan = 9; choQ = []; finalized = false;
+  marks = {}; undoS = []; myRound = S.round; show('s5'); sync();
+  await mcSay(L('greet'));
+  if (S.phase === 'play' && S.auto) autoT = setTimeout(callNext, 800);
+}
+let finalized = false;
+function nearWin() { const cs = calledSet(); return S.players.some(p => S.parts.includes(p.pid) && p.tk && rowFour(p.tk, cs)); }
+async function callNext() {
+  if (!IS_HOST || !S || S.phase !== 'play' || busy) return;
+  clearTimeout(autoT); if (S.called.length >= 90) return;
+  busy = true; renderPlay();
+  const n = deck[S.called.length], idx = S.called.length + 1, lines = [];
+  let asked = false;
+  if (choQ.length) { choQ = []; lines.push(L('cho')); sinceBan = 0; }
+  else if (idx >= 30 && sinceBan >= 3) {
+    const hot = nearWin() || S.cho.length > 0;
+    if (Math.random() < (hot ? .5 : .28)) {
+      if (Math.random() < (hot ? .5 : .35)) { lines.push(L('ask', n)); asked = true; }
+      else lines.push(L(hot && Math.random() < .6 ? 'hot' : 'gen'));
+      sinceBan = 0;
+    }
+  }
+  sinceBan++;
+  for (const l of lines) { await mcSay(l); if (S.phase !== 'play') { busy = false; return renderPlay(); } await sleep(asked ? 1600 : 700); }
+  if (asked && S.phase === 'play' && Math.random() < .4) { await mcSay(L('prep')); await sleep(500); }
+  if (S.phase !== 'play') { busy = false; return renderPlay(); }
+  S.called.push(n); S.cur = n; sync(); fx('ding');
+  await mcSay(L('call', n));
+  busy = false; botsReact(); renderPlay();
+  if (S.phase === 'play' && S.auto && S.called.length < 90) autoT = setTimeout(callNext, SPEEDS[S.sp][1]);
+  if (S.called.length >= 90 && S.phase === 'play') mcSay(L('end90'));
+}
+async function mcSay(x, extra) { if (!S) return; if (typeof x === 'string') x = { t: x }; const t = x.t + (extra || ''); S.mc = clean(t); if (MODE === 'online' && IS_HOST) emit('mc', { t, k: x.k || null, v: S.vv || null }); renderMcLine(); await MC.say(t, x.k, S.vv); }
+function botsReact() {
+  const cs = calledSet();
+  S.players.forEach(p => {
+    if (!p.bot || !S.parts.includes(p.pid)) return; const f = botFlags[p.pid] || (botFlags[p.pid] = {});
+    if (!f.k && rowFull(p.tk, cs)) { f.k = 1; setTimeout(() => claim(p.pid, 'kinh'), 900 + rnd(1800)); }
+    else if (!f.c && rowFour(p.tk, cs) && Math.random() < .35) { f.c = 1; setTimeout(() => claim(p.pid, 'cho'), 700 + rnd(2000)); }
+  });
+}
+function notify(pid, m) { if (pid === prof.pid) toast(m); else if (MODE === 'online') emit('nt', { to: pid, m }); }
+function claim(pid, type) {
+  if (!IS_HOST || !S) return; const p = S.players.find(x => x.pid === pid);
+  if (!p || !p.tk || !S.parts.includes(pid)) return;
+  const cs = calledSet();
+  if (type === 'kinh') {
+    if (!(S.phase === 'play' || S.phase === 'kinh') || S.win.includes(pid)) return;
+    if (!rowFull(p.tk, cs)) return notify(pid, 'Chưa kinh đâu nha! Hàng ngang phải đủ 5 số đã được gọi. Dò lại nè!');
+    S.win.push(pid); clearTimeout(autoT);
+    if (S.phase === 'play') { S.phase = 'kinh'; winT = setTimeout(finalize, 4000); mcSay(L('wait')); }
+    if (MODE === 'online') emit('nt', { to: '*', m: p.name + ' báo KINH hợp lệ!' }); else if (pid !== prof.pid) toast(p.name + ' báo KINH!');
+    sync();
+  } else if (type === 'cho') {
+    if (S.phase !== 'play') return;
+    if (!rowFour(p.tk, cs)) return notify(pid, 'Chưa tới lúc chờ nha, cần một hàng có 4 số đã gọi.');
+    if (!S.cho.includes(pid)) { S.cho.push(pid); choQ.push(1); sys(p.name + ' đang CHỜ!'); if (MODE === 'online') emit('nt', { to: '*', m: p.name + ' đang CHỜ!' }); else if (pid !== prof.pid) toast(p.name + ' đang CHỜ!'); }
+    sync();
+  }
+}
+function finalize() {
+  if (finalized || !S || S.phase !== 'kinh') return; finalized = true;
+  const parts = S.players.filter(p => S.parts.includes(p.pid)), w = S.win, pot = S.stake * parts.length;
+  const share = Math.floor(pot / w.length), rem = pot - share * w.length, d = {};
+  parts.forEach(p => { d[p.pid] = -S.stake; });
+  w.forEach((pid, i) => { d[pid] += share + (i < rem ? 1 : 0); });
+  parts.forEach(p => { p.bal = Math.max(0, p.bal + d[p.pid]); });
+  S.delta = d; S.phase = 'result';
+  const rd = { n: S.round, stake: S.stake, parts: parts.map(p => [p.pid, p.name, p.av, p.bal]), win: w.slice(), d };
+  rounds.push(rd); if (MODE === 'online') emit('rd', { i: rounds.length - 1, r: rd });
+  S.players = S.players.filter(p => !p.off); syncMyBal();
+  const names = w.map(pid => (parts.find(p => p.pid === pid) || {}).name).join(' và ');
+  sync(); fx('win'); if (cur !== 's7') show('s6');
+  mcSay(L(w.length > 1 ? 'tie' : 'win'), ' (' + names + ')');
+}
+function sys(t) { chatLog.push({ n: 'Hard-Teached', t }); chatLog = chatLog.slice(-30); if (MODE === 'online' && IS_HOST) emit('ch', chatLog.slice(-15)); renderChat(); }
+
+/* ---------- Online (room) ---------- */
+let stQ = false;
+function emit(topic, data) { if (G) G.emit(topic, data).catch(() => {}); }
+function sync() {
+  if (IS_HOST && MODE === 'online' && !stQ) { stQ = true; queueMicrotask(() => { stQ = false; emit('st', packS()); advertise(); }); }
+  render();
+}
+function packS() { const o = Object.assign({}, S); delete o.mc; return o; }
+function advertise() { if (ROOM && ROOM.presence && IS_HOST && S) ROOM.presence({ lobby: { c: S.code, h: String(prof.name).slice(0, 18), k: S.players.length, p: S.phase } }).catch(() => {}); }
+let roomP = null, pendingJoin = null;
+const WEB = !!window.Peer;
+if (WEB) document.body.classList.add('web');
+function roomNS() { if (!roomP) roomP = WEB ? Promise.resolve(PeerRoomNS) : (window.claude && claude.use ? claude.use('room').catch(() => null) : Promise.resolve(null)); return roomP; }
+/* Bản web: phòng online qua PeerJS (WebRTC), chủ phòng là nguồn sự thật */
+const PPRE = 'lotohardteached-';
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' }, { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }, { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }] };
+function makePeer(id) { return new Promise((res, rej) => { const o = Object.assign({ config: ICE }, window.PEER_OPTS || {}); const p = id ? new Peer(id, o) : new Peer(o); const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej({ code: 'timeout' }); }, 15000); p.on('open', () => { clearTimeout(t); res(p); }); p.on('error', e => { clearTimeout(t); rej({ code: e.type }); }); }); }
+const PeerRoomNS = {
+  async joinAs(code, host) {
+    const hs = {}, ph = []; let peers = [];
+    const fireOn = (t, m) => (hs[t] || []).forEach(f => { try { f(m); } catch (e) {} });
+    const fireP = ch => ph.forEach(f => { try { f(Object.assign({ peers }, ch)); } catch (e) {} });
+    const R = { peer: null, conns: new Map(), on(t, f) { (hs[t] = hs[t] || []).push(f); return () => {}; }, onPeers(f) { ph.push(f); return () => {}; }, peers: () => peers, connected: () => true };
+    if (host) {
+      const P = await makePeer(PPRE + code); R.peer = P;
+      P.on('connection', c => {
+        c.on('open', () => R.conns.set(c.peer, c));
+        c.on('data', d => {
+          if (!d || d.k !== 'p' || typeof d.p !== 'object' || !d.p) return;
+          const pe = { peer: c.peer, presence: d.p, sameTab: false, isMe: false }, ex = peers.find(x => x.peer === c.peer);
+          if (ex) { peers = peers.map(x => x.peer === c.peer ? pe : x); fireP({ joined: [], left: [], updated: [pe] }); } else { peers = peers.concat(pe); fireP({ joined: [pe], left: [], updated: [] }); }
+        });
+        const gone = () => { R.conns.delete(c.peer); const ex = peers.find(x => x.peer === c.peer); if (ex) { peers = peers.filter(x => x !== ex); fireP({ joined: [], left: [ex], updated: [] }); } };
+        c.on('close', gone); c.on('error', gone);
+      });
+      P.on('disconnected', () => { try { P.reconnect(); } catch (e) {} });
+      R.emit = async (t, d) => { const m = { k: 'e', t, d }; R.conns.forEach(c => { try { if (c.open) c.send(m); } catch (e) {} }); };
+      R.presence = async () => {};
+    } else {
+      const P = await makePeer(); R.peer = P;
+      const c = P.connect(PPRE + code, { reliable: true }); let mine = {};
+      await new Promise((res, rej) => { const t = setTimeout(() => rej({ code: 'timeout' }), 12000); c.on('open', () => { clearTimeout(t); res(); }); P.on('error', e => { clearTimeout(t); rej({ code: e.type }); }); }).catch(e => { try { P.destroy(); } catch (x) {} throw e; });
+      c.on('data', d => { if (d && d.k === 'e' && typeof d.t === 'string') fireOn(d.t, { peer: 'host', data: d.d }); });
+      c.on('close', () => fireP({ joined: [], left: [{ peer: 'host' }], updated: [] }));
+      R.presence = async patch => { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } try { if (c.open) c.send({ k: 'p', p: mine }); } catch (e) {} };
+      R.emit = async () => {};
+    }
+    R.leave = async () => { try { R.peer.destroy(); } catch (e) {} };
+    return R;
+  }
+};
+/* Voice chat (bản web) */
+const VO = {
+  stream: null, audios: new Map(), called: new Set(), muted: new Set(), allOff: false,
+  my() { return G && G.peer ? G.peer.id : null; },
+  init() { if (!G || !G.peer) return; G.peer.on('call', call => { try { call.answer(this.stream || undefined); } catch (e) {} this.hook(call); }); },
+  hook(call) {
+    call.on('stream', st => { let a = this.audios.get(call.peer); if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); document.body.appendChild(a); this.audios.set(call.peer, a); } a.srcObject = st; this.apply(); a.play().catch(() => {}); });
+  },
+  apply() { this.audios.forEach((a, id) => { a.muted = this.allOff || this.muted.has(id); a.volume = cfg.voice / 100; }); },
+  async mic() {
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.called.clear(); renderVoice(); return; }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return toast('Chưa được cấp quyền micro. Hãy cho phép micro trong trình duyệt.'); }
+    this.called.clear(); this.sync(); renderVoice(); toast('Đã bật mic');
+  },
+  sync() { if (!this.stream || !S || !G || !G.peer) return; S.players.forEach(p => { if (p.vid && p.vid !== this.my() && !this.called.has(p.vid)) { this.called.add(p.vid); try { const c = G.peer.call(p.vid, this.stream); if (c) this.hook(c); } catch (e) {} } }); },
+  reset() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.audios.forEach(a => { a.srcObject = null; a.remove(); }); this.audios.clear(); this.called.clear(); this.muted.clear(); this.allOff = false; }
+};
+function renderVoice() { document.querySelectorAll('.vbar').forEach(el => { el.innerHTML = MODE === 'online' ? `<button data-v="mic" class="${VO.stream ? 'on' : ''}">${VO.stream ? '🎙 Mic đang bật' : '🎙 Bật mic'}</button><button data-v="all" class="${VO.allOff ? '' : 'on'}">${VO.allOff ? '🔇 Đang tắt loa' : '🔊 Nghe mọi người'}</button>` : '<p class="mut">Voice chỉ dùng khi chơi online với bạn bè.</p>'; }); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; if (b.dataset.v === 'mic') VO.mic(); else { VO.allOff = !VO.allOff; VO.apply(); renderVoice(); } });
+async function lobbyInit() {
+  const r = await roomNS(); ROOM = r && r.joinAs ? null : r; onlineNote();
+  if (WEB) { $('openCard').hidden = true; const m = /[?&]phong=(\d{4})/.exec(location.search); if (m && !S) { if (prof) joinOnline(m[1]); else pendingJoin = m[1]; } return; }
+  if (!r) return;
+  r.onPeers(ch => renderOpenRooms(ch.peers), () => {});
+}
+function renderOpenRooms(peers) {
+  const list = (peers || []).filter(p => !p.sameTab && p.presence && p.presence.lobby && /^\d{4}$/.test(String(p.presence.lobby.c)));
+  $('openRooms').innerHTML = list.length ? list.map(p => { const l = p.presence.lobby; return `<div class="rm"><div><b>Phòng của ${esc(l.h)}</b><span class="mut">#${esc(l.c)} · ${Number(l.k) || 0}/20 người · ${l.p === 'play' || l.p === 'kinh' ? 'đang chơi' : 'đang chờ'}</span></div><button class="chip" data-code="${esc(l.c)}">Vào</button></div>`; }).join('') : '<p class="mut">Chưa có phòng nào đang mở. Tạo phòng rồi gửi mã cho bạn bè nhé.</p>';
+}
+async function onlineNote() {
+  const n = $('onlineNote');
+  if (WEB) { n.hidden = true; return; }
+  if (!ROOM) { n.hidden = false; n.textContent = 'Chế độ online chỉ chạy khi mở game trong Claude bằng tài khoản đã đăng nhập (chủ trang hoặc người được mời). Ở đây bạn vẫn chơi thử với máy được.'; return; }
+  n.hidden = true;
+}
+async function createOnline() {
+  const r = await roomNS(); if (!WEB) ROOM = r; if (!r) return toast('Không kết nối được máy chủ phòng ở đây');
+  if (WEB) { toast('Đang mở phòng…'); let code, ok = false; for (let i = 0; i < 4 && !ok; i++) { code = String(1000 + rnd(9000)); try { G = await r.joinAs(code, true); ok = true; } catch (e) { if (e.code !== 'unavailable-id') return toast('Chưa kết nối được máy chủ phòng, kiểm tra mạng rồi thử lại'); } } if (!ok) return toast('Chưa mở được phòng, thử lại nhé'); return hostStart(code); }
+  try { const u = await claude.use('user'); if (u && u.canEdit && !(await u.canEdit())) return toast('Chỉ chủ trang game mới tạo được phòng online. Bạn nhập mã phòng để vào nhé.'); } catch (e) {}
+  const code = String(1000 + rnd(9000));
+  try { G = await r.join('loto-' + code); } catch (e) { return toast('Chưa mở được phòng, thử lại nhé'); }
+  hostStart(code);
+}
+async function hostStart(code) {
+  MODE = 'online'; IS_HOST = true; newRoom('online', code); lastSeen = {}; peerPid = {};
+  if (WEB) { me().vid = G.peer.id; VO.init(); }
+  G.onPeers(ch => hostPeers(ch), () => {});
+  try { await G.emit('st', packS()); } catch (e) { if (e && e.code === 'not_permitted') { G.leave(); G = null; MODE = 'local'; IS_HOST = false; S = null; return toast('Tài khoản này không được tạo phòng online. Nhập mã phòng để vào nhé.'); } }
+  stTimer = setInterval(() => { if (S && IS_HOST) { emit('st', packS()); advertise(); } }, 3000);
+  show('s4');
+}
+let stTimer = null;
+function hostPeers(ch) {
+  ch.left.forEach(pe => { const pid = peerPid[pe.peer]; delete peerPid[pe.peer]; if (!pid || Object.values(peerPid).includes(pid)) return; const p = S.players.find(x => x.pid === pid); if (!p) return; if (S.phase === 'play' || S.phase === 'kinh') p.off = true; else S.players = S.players.filter(x => x !== p); sys(p.name + ' đã rời phòng.'); });
+  ch.joined.concat(ch.updated).forEach(pe => {
+    if (pe.sameTab) return; const pr = pe.presence || {};
+    if (typeof pr.pid !== 'string' || pr.pid.length > 24 || pr.room !== S.code) return;
+    peerPid[pe.peer] = pr.pid;
+    let p = S.players.find(x => x.pid === pr.pid);
+    const name = String(pr.name || 'Khách').slice(0, 18), av = AV.includes(pr.av) ? pr.av : '🐯';
+    if (!p) { if (S.players.length >= 20) return; p = addPlayer({ pid: pr.pid, name, av, bal: Math.max(0, Math.min(1e7, Math.floor(Number(pr.bal) || 1000))) }); if (!p) return; sys(name + ' đã vào phòng.'); }
+    p.off = false; p.name = name; p.av = av; p.rd = !!pr.rd; if (typeof pr.vid === 'string' && pr.vid.length < 80) p.vid = pr.vid;
+    if (pr.tk !== p.tk && S.phase !== 'play' && S.phase !== 'kinh') { if (pr.tk === null) p.tk = null; else if (TICKETS[pr.tk] && !tkUsed(pr.tk)) p.tk = pr.tk; }
+    const ls = lastSeen[pr.pid] || (lastSeen[pr.pid] = {});
+    if (pr.cl && pr.cl.id && pr.cl.id !== ls.cl) { ls.cl = pr.cl.id; if (pr.cl.r === S.round) claim(pr.pid, pr.cl.t === 'kinh' ? 'kinh' : 'cho'); }
+    if (pr.ch && pr.ch.id && pr.ch.id !== ls.ch) { ls.ch = pr.ch.id; chatLog.push({ n: name, t: String(pr.ch.t || '').slice(0, 120) }); chatLog = chatLog.slice(-30); emit('ch', chatLog.slice(-15)); renderChat(); }
+  });
+  if (ch.joined.length) { emit('ch', chatLog.slice(-15)); rounds.forEach((r, i) => setTimeout(() => emit('rd', { i, r }), 150 * (i + 1))); }
+  sync();
+}
+async function joinOnline(code) {
+  if (!/^\d{4}$/.test(code)) return toast('Mã phòng gồm 4 chữ số');
+  const r = await roomNS(); if (!r) return toast('Chế độ online không dùng được ở đây');
+  try { G = r.joinAs ? await r.joinAs(code, false) : await r.join('loto-' + code); } catch (e) { return toast(e && e.code === 'peer-unavailable' || e && e.code === 'timeout' ? 'Không tìm thấy phòng #' + code + '. Kiểm tra lại mã nhé.' : 'Không vào được phòng, thử lại nhé'); }
+  if (WEB) VO.init();
+  MODE = 'online'; IS_HOST = false; S = null; rounds = []; chatLog = []; marks = {}; undoS = []; hostPeer = null; joinCode = code;
+  G.on('st', m => { if (!m.data || typeof m.data !== 'object' || m.data.code !== code || !Array.isArray(m.data.players)) return; hostPeer = m.peer; applyState(m.data); });
+  G.on('mc', m => { if (m.peer === hostPeer && m.data && typeof m.data.t === 'string') { if (S) S.mc = clean(m.data.t); const k = typeof m.data.k === 'string' && /^[a-z]+\d{0,2}$/.test(m.data.k) ? m.data.k : null, v = typeof m.data.v === 'string' && MCST[m.data.v] ? m.data.v : null; MC.say(m.data.t.slice(0, 300), k, v); } });
+  G.on('nt', m => { if (m.peer === hostPeer && m.data && (m.data.to === prof.pid || m.data.to === '*')) toast(String(m.data.m).slice(0, 140)); });
+  G.on('ch', m => { if (m.peer === hostPeer && Array.isArray(m.data)) { chatLog = m.data.slice(-15).map(x => ({ n: String(x.n).slice(0, 20), t: String(x.t).slice(0, 120) })); renderChat(); } });
+  G.on('rd', m => { if (m.peer === hostPeer && m.data && Number.isInteger(m.data.i) && m.data.i >= 0 && m.data.i < 500) { rounds[m.data.i] = m.data.r; if (cur === 's7') renderStats(); } });
+  G.onPeers(ch => { if (hostPeer && ch.left.some(p => p.peer === hostPeer)) { toast('Chủ phòng đã rời phòng'); leaveRoom(true); } }, () => {});
+  const fav = LS.get('fav', null);
+  pres({ room: code, pid: prof.pid, name: prof.name, av: prof.av, bal: prof.bal, tk: fav && TICKETS[fav] ? fav : null, rd: false, vid: WEB && G.peer ? G.peer.id : null });
+  show('s4'); $('wTitle').textContent = 'Đang tìm phòng #' + code + '…';
+  setTimeout(() => { if (G && !S && MODE === 'online') toast('Chưa thấy chủ phòng #' + code + '. Kiểm tra lại mã nhé.'); }, 8000);
+}
+let joinCode = '';
+function pres(patch) { if (G) G.presence(patch).catch(() => {}); }
+function applyState(ns) {
+  const prev = S; S = ns;
+  if (S.phase === 'play' && myRound !== S.round) { myRound = S.round; marks = {}; undoS = []; }
+  const p = me();
+  if (p && S.phase === 'result' && paidRound !== S.round) { paidRound = S.round; prof.bal = p.bal; saveProf(); }
+  if (prev && prev.phase !== S.phase) {
+    if (S.phase === 'play') show('s5'); else if (S.phase === 'result') { fx('win'); show('s6'); } else if (S.phase === 'wait' && cur !== 's7') show('s4');
+  } else if (!prev) show(S.phase === 'play' || S.phase === 'kinh' ? 's5' : S.phase === 'result' ? 's6' : 's4');
+  if (prev && S.cur && prev.cur !== S.cur) fx('ding');
+  render();
+}
+async function leaveRoom(force) {
+  if (!force && !(await ask('Rời phòng?', IS_HOST && MODE === 'online' ? 'Bạn là chủ phòng. Rời đi thì phòng sẽ đóng với mọi người.' : 'Bạn sẽ quay về sảnh chờ.'))) return;
+  clearTimeout(autoT); clearTimeout(winT); clearInterval(stTimer); MC.stop(); busy = false;
+  if (IS_HOST && MODE === 'online') { emit('nt', { to: '*', m: 'Chủ phòng đã đóng phòng.' }); if (ROOM) ROOM.presence({ lobby: null }).catch(() => {}); }
+  VO.reset();
+  if (G) { G.leave().catch(() => {}); G = null; }
+  syncMyBal(); S = null; MODE = 'local'; IS_HOST = false; show('s3');
+}
+function syncMyBal() { const p = me(); if (p) { prof.bal = p.bal; saveProf(); } }
+
+/* ---------- Hành động người chơi ---------- */
+function myAct(type) {
+  const p = me(); if (!p || !S || !S.parts.includes(p.pid)) return toast('Bạn chưa tham gia ván này');
+  if (S.phase !== 'play' && !(type === 'kinh' && S.phase === 'kinh')) return;
+  const cs = calledSet(), rows = rowsOf(p.tk);
+  if (type === 'kinh') {
+    const full = rows.find(r => r.every(n => marks[n]));
+    if (!full) return toast('Chưa đủ 5 số đánh dấu trên một hàng ngang');
+    const bad = full.filter(n => !cs.has(n)); if (bad.length) return toast('Số ' + bad.join(', ') + ' chưa được gọi. Dò lại nha!');
+  } else {
+    if (!rows.some(r => r.filter(n => cs.has(n) && marks[n]).length === 4 && r.filter(n => cs.has(n)).length === 4)) return toast('Chưa có hàng nào đánh dấu 4/5 số đã gọi');
+  }
+  if (IS_HOST) claim(p.pid, type); else { pres({ cl: { t: type, id: uid(), r: S.round } }); toast(type === 'kinh' ? 'Đã báo KINH, chờ MC xác nhận…' : 'Đã báo CHỜ!'); }
+}
+function sendChat(t) {
+  t = String(t || '').trim().slice(0, 120); if (!t || !S) return;
+  if (IS_HOST) { chatLog.push({ n: prof.name, t }); chatLog = chatLog.slice(-30); if (MODE === 'online') emit('ch', chatLog.slice(-15)); renderChat(); }
+  else pres({ ch: { id: uid(), t } });
+}
+function pickTicket(id) {
+  if (!S || S.phase === 'play' || S.phase === 'kinh') return toast('Chỉ đổi vé khi chưa bắt đầu ván');
+  const p = me(); if (!p) return;
+  if (tkUsed(id) && p.tk !== id) return toast('Vé này đã có người giữ');
+  LS.set('fav', id);
+  if (IS_HOST) { p.tk = id; sync(); } else { pres({ tk: id }); toast('Đang giữ vé ' + id + '…'); }
+}
+
+/* ---------- Vẽ ---------- */
+function render() {
+  $('bMusic').textContent = cfg.musicOn ? '♫ Nhạc' : '♫ Tắt'; $('bMusic').setAttribute('aria-pressed', cfg.musicOn);
+  if (WEB) { renderVoice(); VO.sync(); }
+  if (cur === 's2') renderProf(); else if (cur === 's3') renderLobby(); else if (cur === 's4') renderWait(); else if (cur === 's5') renderPlay(); else if (cur === 's6') renderResult(); else if (cur === 's7') renderStats();
+}
+let tmpAv = null;
+function renderProf() {
+  const a = tmpAv || (prof && prof.av) || AV[0];
+  $('avBig').textContent = a; $('avs').innerHTML = AV.map(x => `<button data-av="${x}" class="${x === a ? 'on' : ''}" aria-label="Ảnh đại diện ${x}">${x}</button>`).join('');
+  $('ptsPill').textContent = prof ? `✦ ${prof.bal.toLocaleString('vi-VN')} điểm hiện có` : '✦ 1.000 điểm miễn phí';
+}
+function renderLobby() { $('hello').textContent = 'Xin chào, ' + prof.name + '!'; $('lobPts').textContent = prof.bal.toLocaleString('vi-VN') + ' điểm'; }
+function pCard(p, inPlay) {
+  const t = p.tk && TICKETS[p.tk], isMe = p.pid === prof.pid;
+  const role = p.pid === S.host ? 'Chủ phòng' : p.bot ? 'Bot' : isMe ? 'Bạn' : 'Khách';
+  let badge = '';
+  if (inPlay && S.win.includes(p.pid)) badge = '<span class="tag kin">KINH</span>'; else if (inPlay && S.cho.includes(p.pid)) badge = '<span class="tag cho">CHỜ</span>';
+  else if (!inPlay && p.rd && !p.bot) badge = '<span class="tag">Sẵn sàng</span>';
+  const vm = WEB && MODE === 'online' && p.vid && !isMe ? `<span class="vm">${VO.muted.has(p.vid) ? '🔇' : '🔊'}</span>` : '';
+  return `<div class="pp${isMe ? ' me' : ''}${p.off ? ' off' : ''}" ${vm ? `data-vid="${esc(p.vid)}" role="button"` : ''}>${vm}<span class="e">${esc(p.av)}</span><b>${esc(p.name)}</b>${esc(role)}${isMe ? '' : ''} · ${p.bal.toLocaleString('vi-VN')}<br>${t ? `<span class="dot" style="background:${t.hex}"></span>${esc(t.id)}` : 'chưa chọn vé'}${badge ? '<br>' + badge : ''}</div>`;
+}
+function renderWait() {
+  if (!S) return;
+  const p = me(), first = rounds.length === 0;
+  $('wEyebrow').textContent = first ? 'PHÒNG CHỜ' : 'VÁN MỚI';
+  $('wTitle').textContent = first ? (MODE === 'online' ? 'Phòng của ' + S.hname : 'Phòng chơi thử') : 'Sẵn sàng chơi tiếp?';
+  $('wMeta').textContent = (MODE === 'online' ? 'Mã phòng #' + S.code : 'Chơi với máy · không cần mạng') + ' · ' + S.players.length + '/20 người';
+  $('myTkCard').hidden = first || !p || !p.tk;
+  if (p && p.tk && !first) { $('myTkTitle').textContent = 'Vé của bạn · ' + p.tk; $('myTk').innerHTML = ticketHTML(p.tk, false); }
+  $('pCount').textContent = '(' + S.players.length + '/20)';
+  $('players').innerHTML = S.players.map(x => pCard(x, false)).join('');
+  $('botRow').hidden = !IS_HOST;
+  $('stakes').innerHTML = STAKES.map(v => `<button data-stake="${v}" class="${S.stake === v ? 'on' : ''}" ${IS_HOST ? '' : 'disabled'}>${v} điểm</button>`).join('');
+  $('hostOpts').hidden = !IS_HOST;
+  $('modes').innerHTML = [['manual', 'Chủ phòng bấm'], ['auto', 'Gọi tự động']].map(([k, l]) => `<button data-mode="${k}" class="${(S.auto ? 'auto' : 'manual') === k ? 'on' : ''}">${l}</button>`).join('');
+  $('speeds').innerHTML = S.auto ? SPEEDS.map(([l], i) => `<button data-sp="${i}" class="${S.sp === i ? 'on' : ''}">${l}</button>`).join('') : '';
+  $('bCopy').hidden = MODE !== 'online';
+  $('tpick').innerHTML = TK.pairs.map(pr => `<div class="tc">${esc(pr.name)}<div class="ab">${pr.tickets.map(t => { const used = tkUsed(t.id), mine = p && p.tk === t.id; return `<button data-tk="${t.id}" class="${mine ? 'mine' : used ? 'tk' : ''}" style="background:${pr.hex};color:${['NAVY','BROWN','PURPLE'].includes(pr.color) ? '#fff' : '#3b1d17'}" aria-label="Vé ${t.id}${used && !mine ? ' đã có người giữ' : ''}">${t.id.slice(-1)}</button>`; }).join('')}</div></div>`).join('');
+  $('myPick').innerHTML = p && p.tk ? `Đang chọn: <b>${esc(p.tk)}</b> · Vé không đổi qua các ván.` : (p ? 'Bạn chưa chọn vé.' : 'Phòng đã đủ người hoặc đang kết nối…');
+  const ready = S.players.filter(x => x.tk && !x.off).length;
+  if (IS_HOST) { $('bBegin').textContent = first ? 'BẮT ĐẦU VÁN 1' : 'BẮT ĐẦU VÁN ' + (rounds.length + 1); $('bBegin').disabled = ready < 2; }
+  else { $('bBegin').disabled = !p || !p.tk; $('bBegin').textContent = p && p.rd ? 'ĐÃ SẴN SÀNG · CHỜ CHỦ PHÒNG' : 'SẴN SÀNG'; }
+  $('bStats4').hidden = first;
+}
+function renderMcLine() { if (S && S.mc) $('say').textContent = '“' + S.mc + '”'; }
+let lastCur = null;
+function renderPlay() {
+  if (!S) return;
+  const p = me(), inR = p && S.parts.includes(p.pid);
+  $('gTitle').textContent = 'Ván ' + S.round;
+  $('gMeta').textContent = (MODE === 'online' ? '#' + S.code + ' · ' : '') + S.stake + ' điểm/người · ' + S.called.length + '/90 số';
+  const c = $('cur'); const n = S.called.length ? S.called[S.called.length - 1] : null;
+  c.textContent = n ?? '–'; if (n !== lastCur) { lastCur = n; c.classList.remove('pop'); void c.offsetWidth; if (n) c.classList.add('pop'); }
+  $('hist').innerHTML = S.called.slice(-12).reverse().map(x => `<span>${x}</span>`).join('');
+  $('board').innerHTML = Array.from({ length: 90 }, (_, i) => `<i class="${S.called.includes(i + 1) ? 'c' : ''}">${i + 1}</i>`).join('');
+  $('hostCtl').hidden = !IS_HOST; $('guestCtl').hidden = IS_HOST;
+  $('bCall').disabled = busy || S.phase !== 'play' || S.called.length >= 90; $('bCall').textContent = busy ? 'MC đang đọc…' : 'Gọi số tiếp';
+  $('bAuto').textContent = 'Tự động: ' + (S.auto ? 'Bật · ' + SPEEDS[S.sp][0] : 'Tắt'); $('bAuto').classList.toggle('on', !!S.auto);
+  $('guestCtl').textContent = S.phase === 'kinh' ? 'Có người báo KINH, MC đang xác nhận…' : 'Chủ phòng ' + (S.hname || '') + ' đang ' + (S.auto ? 'cho gọi tự động' : 'bấm gọi số') + '.';
+  MC.setRound(S.vg, S.vs); renderMcLine();
+  $('spect').hidden = !!inR; $('bCho').disabled = !inR; $('bKinh').disabled = !inR;
+  renderTicket();
+  $('pens').innerHTML = PENS.map(([nm, col], i) => `<button data-pen="${i}" class="${pen === i ? 'on' : ''}" aria-label="Bút ${nm}"><svg viewBox="0 0 20 44"><rect x="5" y="2" width="10" height="30" rx="3" fill="${col}"/><rect x="5" y="9" width="10" height="3" fill="#fff8"/><path d="M5 32h10l-5 10z" fill="#f2dcc0"/><path d="M8.5 39h3l-1.5 3z" fill="${col}"/></svg></button>`).join('');
+  $('gPlayers').innerHTML = S.players.filter(x => S.parts.includes(x.pid)).map(x => pCard(x, true)).join('');
+  renderChat();
+}
+function renderTicket() { const p = me(); $('gTk').innerHTML = p && p.tk ? ticketHTML(p.tk, true) : '<p class="mut">Bạn chưa có vé trong phòng này.</p>'; }
+function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<p><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join(''); el.scrollTop = el.scrollHeight; }
+function renderResult() {
+  if (!S) return;
+  const nm = pid => (S.players.find(p => p.pid === pid) || (rounds[rounds.length - 1] || { parts: [] }).parts.map(a => ({ pid: a[0], name: a[1] })).find(p => p.pid === pid) || { name: '?' }).name;
+  $('wNames').textContent = S.win.map(nm).join(' · ');
+  $('wSub').textContent = S.win.length > 1 ? 'Kinh trùng! Hard-Teached chúc mừng tất cả người thắng!' : 'Hard-Teached chúc mừng người chiến thắng!';
+  const last = rounds[rounds.length - 1];
+  const dd = Object.keys(S.delta || {});
+  $('deltas').innerHTML = dd.length && S.players.some(p => dd.includes(p.pid)) ? dd.map(pid => { const p = S.players.find(x => x.pid === pid) || { name: nm(pid), av: '' }, d = S.delta[pid]; return `<div class="dl"><span>${esc(p.av)} ${esc(p.name)}</span><span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d} điểm</span></div>`; }).join('') : last ? last.parts.map(([pid, name, av]) => { const d = last.d[pid] || 0; return `<div class="dl"><span>${esc(av)} ${esc(name)}</span><span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d} điểm</span></div>`; }).join('') : '';
+  $('bNext').textContent = IS_HOST ? 'Ván tiếp theo' : 'Xem ván tiếp theo';
+}
+function renderStats() {
+  const rs = rounds.filter(Boolean), ppl = new Map();
+  rs.forEach(r => r.parts.forEach(([pid, name, av, bal]) => { const a = ppl.get(pid) || { name, av, k: 0, kt: 0, kr: 0, plus: 0, minus: 0, bal }; a.name = name; a.bal = bal; const d = r.d[pid] || 0; if (d > 0) a.plus += d; else a.minus -= d; if (r.win.includes(pid)) { a.k++; if (r.win.length > 1) a.kt++; else a.kr++; } ppl.set(pid, a); }));
+  if (S) S.players.forEach(p => { const a = ppl.get(p.pid); if (a) a.bal = p.bal; });
+  $('stMeta').textContent = rs.length ? (MODE === 'online' && S ? 'Phòng #' + S.code + ' · ' : '') + 'Kết quả thật của buổi chơi này' : 'Chưa có ván nào kết thúc.';
+  $('tiles').innerHTML = `<div><b>${rs.length}</b>Ván đã chơi</div><div><b>${rs.filter(r => r.win.length === 1).length}</b>Kinh riêng</div><div><b>${rs.filter(r => r.win.length > 1).length}</b>Kinh trùng</div>`;
+  const ids = [...ppl.keys()];
+  $('tRounds').innerHTML = `<table><thead><tr><th>Ván</th><th>Điểm</th>${ids.map(id => `<th>${esc(ppl.get(id).name)}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r.n}</td><td>${r.stake}</td>${ids.map(id => { const inn = r.parts.some(a => a[0] === id); return `<td>${!inn ? '·' : r.win.includes(id) ? (r.win.length > 1 ? '<span class="up">✓✓</span>' : '<span class="up">✓</span>') : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  $('tSum').innerHTML = `<table><thead><tr><th>Người chơi</th><th>Kinh</th><th>Riêng</th><th>Trùng</th><th>Cộng</th><th>Trừ</th><th>Ròng</th><th>Còn lại</th></tr></thead><tbody>${ids.map(id => { const a = ppl.get(id), net = a.plus - a.minus; return `<tr><td>${esc(a.av)} ${esc(a.name)}</td><td>${a.k}</td><td>${a.kr}</td><td>${a.kt}</td><td class="up">+${a.plus}</td><td class="dn">−${a.minus}</td><td class="${net >= 0 ? 'up' : 'dn'}">${net >= 0 ? '+' : ''}${net}</td><td>${a.bal.toLocaleString('vi-VN')}</td></tr>`; }).join('')}</tbody></table><p class="mut">Cộng/trừ tính trên các ván đã chốt. ✓✓ là kinh trùng.</p>`;
+}
+function voiceInfo() {
+  const vs = MC.vVoices();
+  $('voiceInfo').textContent = (MC.ct ? 'Có 4 giọng MC: hài hước, nhí nhố, nghiêm túc, vui tươi (đổi ngẫu nhiên mỗi ván). ' : 'Giọng MC Hard-Teached không có ở trình xem này, sẽ dùng giọng có sẵn trên máy. ') + (vs.length ? 'Máy có ' + vs.length + ' giọng tiếng Việt: ' + vs.map(v => v.name + (MC.gender(v) === 'm' ? ' (nam)' : MC.gender(v) === 'f' ? ' (nữ)' : '')).join(', ') + '.' : 'Máy chưa có giọng tiếng Việt. iPhone: Cài đặt > Trợ năng > Nội dung được đọc > Giọng nói > Tiếng Việt, tải giọng Linh. Android: Cài đặt > Chuyển văn bản thành giọng nói > Google > tải Tiếng Việt.') + ' Âm lượng MC chỉnh trực tiếp được với giọng của máy; giọng MC Hard-Teached theo âm lượng thiết bị (kéo về 0 là tắt).';
+}
+
+/* ---------- Sự kiện ---------- */
+document.addEventListener('pointerdown', () => { audioInit(); unlockMc(); }, { once: false });
+$('bStart').onclick = async () => {
+  audioInit();
+  if (!MC.ctTried) { MC.ctTried = true; try { MC.ct = window.claude && claude.use ? await Promise.race([claude.use('tts'), sleep(4000).then(() => null)]) : null; } catch (e) { MC.ct = null; } }
+  show(prof ? 's3' : 's2');
+  MC.setRound(rnd(2) ? 'f' : 'm', rnd(1000)); MC.say('Chào mừng bà con tới hội lô tô Hard-Teached! Chơi thua không quạo!');
+  lobbyInit();
+};
+$('avs').onclick = e => { const b = e.target.closest('[data-av]'); if (b) { tmpAv = b.dataset.av; renderProf(); } };
+$('bProf').onclick = () => {
+  const n = $('iName').value.trim().slice(0, 18); if (!n) return toast('Nhập tên hoặc biệt danh nhé');
+  if (!prof) prof = { pid: 'p' + uid(), name: n, av: tmpAv || AV[0], bal: 1000 }; else { prof.name = n; if (tmpAv) prof.av = tmpAv; }
+  saveProf(); tmpAv = null; show('s3'); if (pendingJoin) { const c = pendingJoin; pendingJoin = null; joinOnline(c); }
+};
+$('bEditProf').onclick = () => { $('iName').value = prof.name; show('s2'); };
+$('bLocal').onclick = () => { MODE = 'local'; IS_HOST = true; newRoom('local', '0000'); for (let i = 0; i < 4; i++) addBot(); show('s4'); };
+$('bCreate').onclick = createOnline;
+$('bJoin').onclick = () => joinOnline($('iCode').value.trim());
+$('openRooms').onclick = e => { const b = e.target.closest('[data-code]'); if (b) joinOnline(b.dataset.code); };
+document.addEventListener('click', e => { const c = e.target.closest('[data-vid]'); if (!c) return; const v = c.dataset.vid; if (VO.muted.has(v)) VO.muted.delete(v); else VO.muted.add(v); VO.apply(); render(); });
+$('bLeave').onclick = () => leaveRoom(false);
+$('bAddBot').onclick = () => { addBot(); sync(); };
+$('bDelBot').onclick = () => { delBot(); sync(); };
+$('stakes').onclick = e => { const b = e.target.closest('[data-stake]'); if (b && IS_HOST && S.phase !== 'play') { S.stake = +b.dataset.stake; sync(); } };
+$('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) { S.auto = b.dataset.mode === 'auto'; sync(); } };
+$('speeds').onclick = e => { const b = e.target.closest('[data-sp]'); if (b) { S.sp = +b.dataset.sp; sync(); } };
+$('bCopy').onclick = () => { const link = WEB ? location.origin + location.pathname + '?phong=' + S.code : ''; navigator.clipboard.writeText('Vào chơi Lô Tô Hard-Teached với mình nha! Mã phòng: ' + S.code + (link ? '\n' + link : '')).then(() => toast('Đã chép mã phòng ' + S.code), () => toast('Mã phòng: ' + S.code)); };
+$('tpick').onclick = e => { const b = e.target.closest('[data-tk]'); if (b) pickTicket(b.dataset.tk); };
+$('bBegin').onclick = () => { if (IS_HOST) startRound(); else { const p = me(); if (p) pres({ rd: !p.rd }); } };
+$('bCall').onclick = () => callNext();
+$('bAuto').onclick = () => { if (!IS_HOST) return; S.auto = !S.auto; if (S.auto) { if (!busy) autoT = setTimeout(callNext, 400); } else clearTimeout(autoT); sync(); };
+$('bBoard').onclick = () => { $('board').hidden = !$('board').hidden; $('bBoard').textContent = $('board').hidden ? 'Xem bảng 90 số' : 'Ẩn bảng 90 số'; };
+$('gTk').onclick = e => { const c = e.target.closest('[data-n]'); if (c) tapNum(+c.dataset.n); };
+$('pens').onclick = e => { const b = e.target.closest('[data-pen]'); if (b) { pen = +b.dataset.pen; renderPlay(); } };
+$('bUndo').onclick = () => { const u = undoS.pop(); if (!u) return toast('Không còn gì để hoàn tác'); if (u[1]) marks[u[0]] = u[1]; else delete marks[u[0]]; renderTicket(); };
+$('bClear').onclick = async () => { if (await ask('Xóa hết dấu bút?', 'Các dấu trên vé sẽ bị xóa. Số đã gọi vẫn giữ nguyên.')) { undoS = []; marks = {}; renderTicket(); } };
+$('bCho').onclick = () => myAct('cho');
+$('bKinh').onclick = () => myAct('kinh');
+$('bSend').onclick = () => { sendChat($('iChat').value); $('iChat').value = ''; };
+$('iChat').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('bSend').click(); } };
+document.querySelector('.emo').onclick = e => { const b = e.target.closest('button'); if (b) sendChat(b.textContent); };
+const toStats = from => { backTo = from; $('stEyebrow').textContent = 'NHẬT KÝ'; $('stTitle').textContent = 'Thống kê buổi chơi'; $('stBtns').hidden = false; $('bHome').hidden = true; show('s7'); };
+$('bStats4').onclick = () => toStats('s4'); $('bStats5').onclick = () => toStats('s5'); $('bStats6').onclick = () => toStats('s6');
+$('bBack').onclick = () => show(S ? backTo : 's3');
+$('bNext').onclick = () => { if (IS_HOST && S) { S.phase = 'wait'; sync(); } show('s4'); };
+$('bEnd').onclick = async () => {
+  if (!(await ask('Kết thúc buổi chơi?', 'Xem tổng kết rồi rời phòng. Điểm của bạn vẫn được giữ.'))) return;
+  $('stEyebrow').textContent = 'TỔNG KẾT'; $('stTitle').textContent = 'Kết thúc buổi chơi'; $('stBtns').hidden = true; $('bHome').hidden = false; renderStats(); show('s7');
+};
+$('bHome').onclick = () => leaveRoom(true);
+$('bMusic').onclick = () => { audioInit(); cfg.musicOn = !cfg.musicOn; saveCfg(); applyVol(); render(); };
+$('bSet').onclick = () => { $('rMc').value = cfg.mc; $('rMusic').value = cfg.music; $('rFx').value = cfg.fx; $('rVo').value = cfg.voice; $('selEng').value = cfg.engine; updVals(); voiceInfo(); $('mSet').classList.add('on'); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('mSet').classList.remove('on'));
+$('mSet').onclick = e => { if (e.target === $('mSet')) $('mSet').classList.remove('on'); };
+function updVals() { $('vVo').textContent = cfg.voice + '%'; $('vMc').textContent = cfg.mc + '%'; $('vMusic').textContent = cfg.music + '%'; $('vFx').textContent = cfg.fx + '%'; }
+['rMc', 'rMusic', 'rFx', 'rVo'].forEach(id => $(id).oninput = () => { cfg.voice = +$('rVo').value; VO.apply(); cfg.mc = +$('rMc').value; cfg.music = +$('rMusic').value; cfg.fx = +$('rFx').value; saveCfg(); updVals(); applyVol(); });
+$('iSongs').onchange = async e => {
+  const fs = [...e.target.files].filter(f => /^audio\//.test(f.type) || /\.mp3$/i.test(f.name)); e.target.value = '';
+  let n = 0; for (const f of fs) { try { await idbPut({ id: uid(), name: f.name.replace(/\.[^.]+$/, '').replace(/\s*-\s*YouTube$/i, '').slice(0, 80), blob: f, t: Date.now() + n }); n++; } catch (err) { toast('Máy này không lưu được nhạc'); } }
+  const had = SONGS.length; await loadSongs(); audioInit(); if (n) { toast('Đã thêm ' + n + ' bài'); if (!had) nextSong(); }
+};
+$('songList').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; await idbDel(b.dataset.del); const wasCur = curSong && curSong.id === b.dataset.del; await loadSongs(); if (wasCur) nextSong(); };
+$('selEng').onchange = () => { cfg.engine = $('selEng').value; saveCfg(); MC.label(); };
+$('bTest').onclick = async () => {
+  audioInit();
+  if (!MC.ctTried) { MC.ctTried = true; try { MC.ct = await Promise.race([claude.use('tts'), sleep(4000).then(() => null)]); } catch (e) { MC.ct = null; } }
+  if (!S) MC.setRound(rnd(2) ? 'f' : 'm', rnd(1000)); voiceInfo();
+  for (const n of [1, 10, 15, 21, 24, 25, 65, 90]) MC.say(cap(vi(n)) + '!');
+};
+
+/* ---------- Khởi động ---------- */
+if (prof) { $('iName').value = prof.name; }
+loadSongs(); loadLib();
+render();
+window.__ht = { MC, marks: () => marks, vi, TICKETS, rowFull, rowFour, get S() { return S; }, get rounds() { return rounds; }, claim, callNext, startRound, finalize, deckRef: () => deck, setDeck: d => { deck = d; } };
+}
+</script>
+</body>
+</html>
