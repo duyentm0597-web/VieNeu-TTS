@@ -46,9 +46,17 @@ def fill(tpl, n):
     return tpl.replace("{V}", v[0].upper() + v[1:]).replace("{v}", v)
 
 
+SUF = ["", "b", "c", "d", "e"]
+
+
 def jobs_for(st):
-    j = [("n%02d" % n, fill(st["call"], n)) for n in range(1, 91)]
-    j += [("q%02d" % n, fill(st["ask"], n)) for n in range(1, 91)]
+    calls = st["call"] if isinstance(st["call"], list) else [st["call"]]
+    asks = st["ask"] if isinstance(st["ask"], list) else [st["ask"]]
+    j = []
+    for i, tpl in enumerate(calls):
+        j += [("n%02d%s" % (n, SUF[i]), fill(tpl, n)) for n in range(1, 91)]
+    for i, tpl in enumerate(asks):
+        j += [("q%02d%s" % (n, SUF[i]), fill(tpl, n)) for n in range(1, 91)]
     j += list(st["lines"].items())
     return j
 
@@ -74,9 +82,11 @@ def main():
             continue
         entry = {k: st[k] for k in ("id", "name", "gender", "desc", "voice")}
         entry["lines"] = sorted(st["lines"].keys())
-        manifest["voices"].append(entry)
+        entry["calls"] = len(st["call"]) if isinstance(st["call"], list) else 1
+        entry["asks"] = len(st["ask"]) if isinstance(st["ask"], list) else 1
         if want and st["id"] not in want:
             continue
+        manifest["voices"].append(entry)
         d = os.path.join(OUT, st["id"])
         os.makedirs(d, exist_ok=True)
         t0 = time.time()
