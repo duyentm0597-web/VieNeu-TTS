@@ -147,6 +147,7 @@ td:first-child,th:first-child{text-align:left}
 .sheet{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto}
 .sl{margin:12px 0}.sl label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
 input[type=range]{padding:0;min-height:36px;accent-color:#a8262f;border:0;background:none}
+.jreq{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:29;width:min(94vw,420px);display:grid;gap:6px}.jreq .jr{display:flex;gap:8px;align-items:center;background:#3b1d17;color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 6px 20px #0005}.jreq .jr span{flex:1;font-size:14px}.btn.sm{padding:6px 12px;font-size:14px;min-height:0}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#3b1d17;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;z-index:30;max-width:92vw;text-align:center;box-shadow:0 6px 20px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .foot{text-align:center;font-size:12px;color:var(--mut);margin-top:10px}
@@ -868,7 +869,7 @@ async function createOnline() {
   hostStart(code);
 }
 async function hostStart(code) {
-  MODE = 'online'; IS_HOST = true; newRoom('online', code); lastSeen = {}; peerPid = {};
+  MODE = 'online'; IS_HOST = true; newRoom('online', code); lastSeen = {}; peerPid = {}; waitList = {}; approved = new Set([prof.pid]); denied = new Set(); renderReq();
   if (WEB && (G.vid || G.peer)) { me().vid = G.vid || G.peer.id; VO.init(); }
   G.onPeers(ch => hostPeers(ch), () => {});
   try { await G.emit('st', packS()); } catch (e) { if (e && e.code === 'not_permitted') { G.leave(); G = null; MODE = 'local'; IS_HOST = false; S = null; return toast('Tài khoản này không được tạo phòng online. Nhập mã phòng để vào nhé.'); } }
@@ -876,14 +877,36 @@ async function hostStart(code) {
   show('s4');
 }
 let stTimer = null;
+let waitList = {}, approved = new Set(), denied = new Set();
+function needApproval(pid) { return !approved.has(pid) && (rounds.length > 0 || (S && S.phase !== 'wait')); }
+function renderReq() {
+  let el = $('joinReq'); if (!el) { el = document.createElement('div'); el.id = 'joinReq'; el.className = 'jreq'; document.body.appendChild(el); }
+  const ids = IS_HOST && MODE === 'online' ? Object.keys(waitList) : [];
+  if (MODE === 'online' && !IS_HOST && S && !me()) { el.hidden = false; el.innerHTML = '<div class="jr"><span>⏳ Đang chờ chủ phòng đồng ý cho bạn vào phòng…</span></div>'; return; }
+  el.hidden = !ids.length;
+  el.innerHTML = ids.map(pid => { const w = waitList[pid]; return `<div class="jr"><span>${esc(w.av)} <b>${esc(w.name)}</b> muốn vào phòng</span><button class="btn sm" data-jok="${esc(pid)}">Đồng ý</button><button class="chip" data-jno="${esc(pid)}">Từ chối</button></div>`; }).join('') + (ids.length > 1 ? '<div class="jr"><span></span><button class="btn sm" data-jok="*">Đồng ý hết</button></div>' : '');
+}
+function decideJoin(pid, ok) {
+  const ids = pid === '*' ? Object.keys(waitList) : [pid];
+  ids.forEach(id => { const w = waitList[id]; if (!w) return; delete waitList[id];
+    if (ok) { approved.add(id); denied.delete(id); hostPeers({ joined: [w.pe], left: [], updated: [] }); const p = S.players.find(x => x.pid === id); if (p) { sys(w.name + ' được chủ phòng cho vào' + (S.phase === 'play' || S.phase === 'kinh' ? ', sẽ chơi từ ván sau.' : '.')); emit('nt', { to: id, m: 'Chủ phòng đã đồng ý! ' + (S.phase === 'play' || S.phase === 'kinh' ? 'Bạn xem ván này và chọn vé để chơi từ ván sau nha.' : 'Chọn vé để chơi ván tới nha.') }); } }
+    else { denied.add(id); emit('nt', { to: id, m: 'Chủ phòng chưa đồng ý cho bạn vào phòng.', x: 1 }); }
+  });
+  renderReq(); sync();
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-jok]'), b = e.target.closest('[data-jno]'); if (a) decideJoin(a.dataset.jok, true); else if (b) decideJoin(b.dataset.jno, false); });
 function hostPeers(ch) {
-  ch.left.forEach(pe => { const pid = peerPid[pe.peer]; delete peerPid[pe.peer]; if (!pid || Object.values(peerPid).includes(pid)) return; const p = S.players.find(x => x.pid === pid); if (!p) return; if (S.phase === 'play' || S.phase === 'kinh') p.off = true; else S.players = S.players.filter(x => x !== p); sys(p.name + ' đã rời phòng.'); });
+  ch.left.forEach(pe => { const pid = peerPid[pe.peer]; delete peerPid[pe.peer]; if (pid && waitList[pid] && !Object.values(peerPid).includes(pid)) { delete waitList[pid]; renderReq(); } if (!pid || Object.values(peerPid).includes(pid)) return; const p = S.players.find(x => x.pid === pid); if (!p) return; if (S.phase === 'play' || S.phase === 'kinh') p.off = true; else S.players = S.players.filter(x => x !== p); sys(p.name + ' đã rời phòng.'); });
   ch.joined.concat(ch.updated).forEach(pe => {
     if (pe.sameTab) return; const pr = pe.presence || {};
     if (typeof pr.pid !== 'string' || pr.pid.length > 24 || pr.room !== S.code) return;
     peerPid[pe.peer] = pr.pid;
     let p = S.players.find(x => x.pid === pr.pid);
     const name = String(pr.name || 'Khách').slice(0, 18), av = AV.includes(pr.av) ? pr.av : '🐯';
+    if (!p && needApproval(pr.pid)) {
+      if (denied.has(pr.pid)) { emit('nt', { to: pr.pid, m: 'Chủ phòng chưa đồng ý cho bạn vào phòng.', x: 1 }); return; }
+      const isNew = !waitList[pr.pid]; waitList[pr.pid] = { pe, name, av }; if (isNew) { fx('tap'); toast(av + ' ' + name + ' muốn vào phòng'); emit('nt', { to: pr.pid, m: 'Đã gửi yêu cầu, đang chờ chủ phòng đồng ý…' }); } renderReq(); return;
+    }
     if (!p) { if (S.players.length >= 20) return; p = addPlayer({ pid: pr.pid, name, av, bal: Math.max(0, Math.min(1e7, Math.floor(Number(pr.bal) || 1000))) }); if (!p) return; sys(name + ' đã vào phòng.'); }
     p.off = false; p.name = name; p.av = av; p.rd = !!pr.rd; if (typeof pr.vid === 'string' && pr.vid.length < 80) p.vid = pr.vid;
     if (pr.tk !== p.tk && S.phase !== 'play' && S.phase !== 'kinh') { if (pr.tk === null) p.tk = null; else if (TICKETS[pr.tk] && !tkUsed(pr.tk)) p.tk = pr.tk; }
@@ -902,7 +925,7 @@ async function joinOnline(code) {
   MODE = 'online'; IS_HOST = false; S = null; rounds = []; chatLog = []; marks = {}; undoS = []; hostPeer = null; joinCode = code;
   G.on('st', m => { if (!m.data || typeof m.data !== 'object' || m.data.code !== code || !Array.isArray(m.data.players)) return; hostPeer = m.peer; applyState(m.data); });
   G.on('mc', m => { if (m.peer === hostPeer && m.data && typeof m.data.t === 'string') { if (S) S.mc = clean(m.data.t); const k = typeof m.data.k === 'string' && /^[a-z]+\d{0,2}[b-e]?$/.test(m.data.k) ? m.data.k : null, v = typeof m.data.v === 'string' && MCST[m.data.v] ? m.data.v : null; MC.say(m.data.t.slice(0, 300), k, v); } });
-  G.on('nt', m => { if (m.peer === hostPeer && m.data && (m.data.to === prof.pid || m.data.to === '*')) toast(String(m.data.m).slice(0, 140)); });
+  G.on('nt', m => { if (m.data && (m.data.to === prof.pid || m.data.to === '*') && (m.peer === hostPeer || m.peer === 'host')) { toast(String(m.data.m).slice(0, 140)); if (m.data.x && m.data.to === prof.pid) setTimeout(() => leaveRoom(true), 1500); } });
   G.on('ch', m => { if (m.peer === hostPeer && Array.isArray(m.data)) { chatLog = m.data.slice(-15).map(x => ({ n: String(x.n).slice(0, 20), t: String(x.t).slice(0, 120) })); renderChat(); } });
   G.on('rd', m => { if (m.peer === hostPeer && m.data && Number.isInteger(m.data.i) && m.data.i >= 0 && m.data.i < 500) { rounds[m.data.i] = m.data.r; if (cur === 's7') renderStats(); } });
   G.onPeers(ch => { if (hostPeer && ch.left.some(p => p.peer === hostPeer)) { toast('Chủ phòng đã rời phòng'); leaveRoom(true); } }, () => {});
@@ -928,7 +951,7 @@ async function leaveRoom(force) {
   if (!force && !(await ask('Rời phòng?', IS_HOST && MODE === 'online' ? 'Bạn là chủ phòng. Rời đi thì phòng sẽ đóng với mọi người.' : 'Bạn sẽ quay về sảnh chờ.'))) return;
   clearTimeout(autoT); clearTimeout(winT); clearInterval(stTimer); MC.stop(); busy = false;
   if (IS_HOST && MODE === 'online') { emit('nt', { to: '*', m: 'Chủ phòng đã đóng phòng.' }); if (ROOM) ROOM.presence({ lobby: null }).catch(() => {}); }
-  VO.reset();
+  VO.reset(); waitList = {}; renderReq();
   if (G) { G.leave().catch(() => {}); G = null; }
   syncMyBal(); S = null; MODE = 'local'; IS_HOST = false; show('s3');
 }
@@ -965,6 +988,7 @@ function pickTicket(id) {
 function render() {
   $('bMusic').textContent = cfg.musicOn ? '♫ Nhạc' : '♫ Tắt'; $('bMusic').setAttribute('aria-pressed', cfg.musicOn);
   if (WEB) { renderVoice(); VO.sync(); }
+  renderReq();
   if (cur === 's2') renderProf(); else if (cur === 's3') renderLobby(); else if (cur === 's4') renderWait(); else if (cur === 's5') renderPlay(); else if (cur === 's6') renderResult(); else if (cur === 's7') renderStats();
 }
 let tmpAv = null;
