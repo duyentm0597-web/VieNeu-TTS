@@ -482,7 +482,7 @@ function nextSong() {
   if (!SONGS.length) { if (songEl) songEl.pause(); curSong = null; renderSongs(); return; }
   songQ = songQ.filter(id => SONGS.some(x => x.id === id));
   if (!songQ.length) { songQ = SONGS.map(x => x.id); for (let i = songQ.length - 1; i > 0; i--) { const j = rnd(i + 1); [songQ[i], songQ[j]] = [songQ[j], songQ[i]]; } if (curSong && songQ.length > 1 && songQ[0] === curSong.id) songQ.push(songQ.shift()); }
-  curSong = SONGS.find(x => x.id === songQ.shift());
+  const nid = songQ.shift(); curSong = SONGS.find(x => x.id === nid) || SONGS[0];
   if (songEl.src && songEl.src.startsWith('blob:')) URL.revokeObjectURL(songEl.src);
   songEl.src = curSong.url || URL.createObjectURL(curSong.blob); songEl.currentTime = 0; songEl.play().catch(() => {}); renderSongs();
 }
