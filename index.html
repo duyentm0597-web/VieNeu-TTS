@@ -683,8 +683,10 @@ if (WEB) document.body.classList.add('web');
 function roomNS() { if (!roomP) roomP = WEB ? Promise.resolve(PeerRoomNS) : (window.claude && claude.use ? claude.use('room').catch(() => null) : Promise.resolve(null)); return roomP; }
 /* Bản web: phòng online qua PeerJS (WebRTC), chủ phòng là nguồn sự thật */
 const PPRE = 'lotohardteached-';
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' }, { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }, { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }] };
-function makePeer(id) { return new Promise((res, rej) => { const o = Object.assign({ config: ICE }, window.PEER_OPTS || {}); const p = id ? new Peer(id, o) : new Peer(o); const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej({ code: 'timeout' }); }, 15000); p.on('open', () => { clearTimeout(t); res(p); }); p.on('error', e => { clearTimeout(t); rej({ code: e.type }); }); }); }
+const ICE0 = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+let iceP = null;
+function getIce() { if (!iceP) iceP = (async () => { try { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 5000); const r = await fetch('/api/turn', { signal: ac.signal, cache: 'no-store' }); clearTimeout(t); const j = r.ok ? await r.json() : null; if (j && Array.isArray(j.iceServers) && j.iceServers.length) return { iceServers: j.iceServers }; } catch (e) {} iceP = null; return { iceServers: ICE0 }; })(); return iceP; }
+async function makePeer(id) { const ice = await getIce(); return new Promise((res, rej) => { const o = Object.assign({ config: ice }, window.PEER_OPTS || {}); const p = id ? new Peer(id, o) : new Peer(o); const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej({ code: 'timeout' }); }, 15000); p.on('open', () => { clearTimeout(t); res(p); }); p.on('error', e => { clearTimeout(t); rej({ code: e.type }); }); }); }
 const PeerRoomNS = {
   async joinAs(code, host) {
     const hs = {}, ph = []; let peers = [];
@@ -703,13 +705,19 @@ const PeerRoomNS = {
         const gone = () => { R.conns.delete(c.peer); const ex = peers.find(x => x.peer === c.peer); if (ex) { peers = peers.filter(x => x !== ex); fireP({ joined: [], left: [ex], updated: [] }); } };
         c.on('close', gone); c.on('error', gone);
       });
-      P.on('disconnected', () => { try { P.reconnect(); } catch (e) {} });
+      P.on('disconnected', () => { try { if (!P.destroyed) P.reconnect(); } catch (e) {} });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && P.disconnected && !P.destroyed) { try { P.reconnect(); } catch (e) {} } });
       R.emit = async (t, d) => { const m = { k: 'e', t, d }; R.conns.forEach(c => { try { if (c.open) c.send(m); } catch (e) {} }); };
       R.presence = async () => {};
     } else {
-      const P = await makePeer(); R.peer = P;
-      const c = P.connect(PPRE + code, { reliable: true }); let mine = {};
-      await new Promise((res, rej) => { const t = setTimeout(() => rej({ code: 'timeout' }), 12000); c.on('open', () => { clearTimeout(t); res(); }); P.on('error', e => { clearTimeout(t); rej({ code: e.type }); }); }).catch(e => { try { P.destroy(); } catch (x) {} throw e; });
+      let P, c, err;
+      for (let a = 0; a < 2; a++) {
+        P = await makePeer(); c = P.connect(PPRE + code, { reliable: true });
+        err = await new Promise(res => { const t = setTimeout(() => res({ code: 'timeout' }), 15000); c.on('open', () => { clearTimeout(t); res(null); }); P.on('error', e => { clearTimeout(t); res({ code: e.type }); }); });
+        if (!err) break; try { P.destroy(); } catch (x) {} if (err.code !== 'timeout' && err.code !== 'peer-unavailable') break; await sleep(1500);
+      }
+      if (err) throw err;
+      R.peer = P; let mine = {};
       c.on('data', d => { if (d && d.k === 'e' && typeof d.t === 'string') fireOn(d.t, { peer: 'host', data: d.d }); });
       c.on('close', () => fireP({ joined: [], left: [{ peer: 'host' }], updated: [] }));
       R.presence = async patch => { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } try { if (c.open) c.send({ k: 'p', p: mine }); } catch (e) {} };
@@ -756,7 +764,7 @@ async function onlineNote() {
 }
 async function createOnline() {
   const r = await roomNS(); if (!WEB) ROOM = r; if (!r) return toast('Không kết nối được máy chủ phòng ở đây');
-  if (WEB) { toast('Đang mở phòng…'); let code, ok = false; for (let i = 0; i < 4 && !ok; i++) { code = String(1000 + rnd(9000)); try { G = await r.joinAs(code, true); ok = true; } catch (e) { if (e.code !== 'unavailable-id') return toast('Chưa kết nối được máy chủ phòng, kiểm tra mạng rồi thử lại'); } } if (!ok) return toast('Chưa mở được phòng, thử lại nhé'); return hostStart(code); }
+  if (WEB) { toast('Đang mở phòng…'); let code, ok = false; for (let i = 0; i < 4 && !ok; i++) { code = String(1000 + rnd(9000)); try { G = await r.joinAs(code, true); ok = true; } catch (e) { if (e.code !== 'unavailable-id') return toast('Chưa kết nối được máy chủ phòng, kiểm tra mạng rồi thử lại'); } } if (!ok) return toast('Chưa mở được phòng, thử lại nhé'); hostStart(code); setTimeout(() => toast('Gửi mã hoặc link mời cho bạn bè xong thì quay lại trang này ngay nha. Chủ phòng tắt trang thì phòng sẽ đóng.'), 1800); return; }
   try { const u = await claude.use('user'); if (u && u.canEdit && !(await u.canEdit())) return toast('Chỉ chủ trang game mới tạo được phòng online. Bạn nhập mã phòng để vào nhé.'); } catch (e) {}
   const code = String(1000 + rnd(9000));
   try { G = await r.join('loto-' + code); } catch (e) { return toast('Chưa mở được phòng, thử lại nhé'); }
@@ -792,7 +800,7 @@ function hostPeers(ch) {
 async function joinOnline(code) {
   if (!/^\d{4}$/.test(code)) return toast('Mã phòng gồm 4 chữ số');
   const r = await roomNS(); if (!r) return toast('Chế độ online không dùng được ở đây');
-  try { G = r.joinAs ? await r.joinAs(code, false) : await r.join('loto-' + code); } catch (e) { return toast(e && e.code === 'peer-unavailable' || e && e.code === 'timeout' ? 'Không tìm thấy phòng #' + code + '. Kiểm tra lại mã nhé.' : 'Không vào được phòng, thử lại nhé'); }
+  try { G = r.joinAs ? await r.joinAs(code, false) : await r.join('loto-' + code); } catch (e) { return toast(e && e.code === 'peer-unavailable' || e && e.code === 'timeout' ? 'Không vào được phòng #' + code + '. Kiểm tra lại mã, và nhắc chủ phòng giữ trang game mở trên màn hình rồi thử lại nhé.' : 'Không vào được phòng, thử lại nhé'); }
   if (WEB) VO.init();
   MODE = 'online'; IS_HOST = false; S = null; rounds = []; chatLog = []; marks = {}; undoS = []; hostPeer = null; joinCode = code;
   G.on('st', m => { if (!m.data || typeof m.data !== 'object' || m.data.code !== code || !Array.isArray(m.data.players)) return; hostPeer = m.peer; applyState(m.data); });
