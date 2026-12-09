@@ -115,10 +115,11 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .tg div{aspect-ratio:1/1.16;position:relative;display:grid;place-items:center;background:var(--tc);box-shadow:inset 0 0 0 1px #ffffff55}
 .tg .n{background:#fff;font:400 clamp(19px,6.4vw,31px)/1 Anton,Oswald,"Arial Narrow",sans-serif;color:#1a1a1a;cursor:pointer;user-select:none;box-shadow:none;letter-spacing:-.02em}
 .tg .n svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
-.pens{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0}
+.pens{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin:12px 0}
 .pens button{height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:2px}
 .pens button.on{border:2px solid var(--ink);background:var(--goldbg)}
 .pens svg{width:100%;height:100%}
+#gTk{position:relative}#drawC{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}#drawC.on{pointer-events:auto;touch-action:none;cursor:crosshair}.pens button.free{font-size:11px;font-weight:800;line-height:1.05;color:var(--ink)}
 .big{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
 .big button{min-height:56px;border-radius:14px;font-weight:800;font-size:18px}
 .cho{background:var(--card);border:1px solid var(--line)}.kinh{background:var(--red);color:#fff;border:0}
@@ -542,6 +543,7 @@ try { speechSynthesis.onvoiceschanged = () => { MC.label(); voiceInfo(); }; } ca
 /* ---------- Trạng thái ---------- */
 let S = null, IS_HOST = false, MODE = 'local', ROOM = null, G = null, hostPeer = null;
 let deck = [], busy = false, autoT = null, sinceBan = 9, winT = null, choQ = [], botFlags = {}, rounds = [], chatLog = [];
+let strokes = [], freeOn = false, curStroke = null;
 let marks = {}, undoS = [], pen = 0, myRound = 0, backTo = 's5', paidRound = 0, lastSeen = {}, peerPid = {};
 const me = () => S && S.players.find(p => p.pid === prof.pid);
 const tkUsed = id => S.players.some(p => p.tk === id);
@@ -575,7 +577,7 @@ function tapNum(n) {
 /* ---------- Host: điều khiển ván ---------- */
 function newRoom(mode, code) {
   S = { code, mode, host: prof.pid, hname: prof.name, players: [], stake: 5, phase: 'wait', round: 1, called: [], parts: [], cho: [], win: [], delta: {}, cm: 'manual', sp: 1, vg: 'f', vs: 0, auto: false };
-  rounds = []; chatLog = [{ n: 'Hard-Teached', t: 'Chào mừng đến hội lô tô!' }]; marks = {}; undoS = []; paidRound = 0;
+  rounds = []; chatLog = [{ n: 'Hard-Teached', t: 'Chào mừng đến hội lô tô!' }]; marks = {}; undoS = []; strokes = []; paidRound = 0;
   addPlayer({ pid: prof.pid, name: prof.name, av: prof.av, bal: prof.bal });
   const fav = LS.get('fav', null); if (fav && TICKETS[fav]) me().tk = fav; else me().tk = 'RED-A';
 }
@@ -597,7 +599,7 @@ async function startRound() {
   ps.forEach(p => { if (p.bal < S.stake) { p.bal += 1000; p.refill = (p.refill || 0) + 1000; sys(p.name + ' được cấp lại 1.000 điểm miễn phí.'); } });
   S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
   S.vg = rnd(2) ? 'f' : 'm'; S.vs = rnd(1000); { const o = LIB ? LIB.filter(id => id !== S.vv) : []; S.vv = LIB ? pick(o.length ? o : LIB) : null; } prefetchVoice(S.vv); botFlags = {}; sinceBan = 9; choQ = []; finalized = false;
-  marks = {}; undoS = []; myRound = S.round; show('s5'); sync();
+  marks = {}; undoS = []; strokes = []; myRound = S.round; show('s5'); sync();
   await mcSay(L('greet'));
   if (S.phase === 'play' && S.auto) autoT = setTimeout(callNext, 800);
 }
@@ -924,7 +926,7 @@ async function joinOnline(code) {
   const r = await roomNS(); if (!r) return toast('Chế độ online không dùng được ở đây');
   try { G = r.joinAs ? await r.joinAs(code, false) : await r.join('loto-' + code); } catch (e) { return toast(e && e.code === 'full' ? 'Phòng đã đủ người rồi.' : e && e.code === 'peer-unavailable' || e && e.code === 'timeout' ? 'Không vào được phòng #' + code + '. Kiểm tra lại mã, và nhắc chủ phòng giữ trang game mở trên màn hình rồi thử lại nhé.' : 'Không vào được phòng, thử lại nhé'); }
   if (WEB) VO.init();
-  MODE = 'online'; IS_HOST = false; S = null; rounds = []; chatLog = []; marks = {}; undoS = []; hostPeer = null; joinCode = code;
+  MODE = 'online'; IS_HOST = false; S = null; rounds = []; chatLog = []; marks = {}; undoS = []; strokes = []; hostPeer = null; joinCode = code;
   G.on('st', m => { if (!m.data || typeof m.data !== 'object' || m.data.code !== code || !Array.isArray(m.data.players)) return; hostPeer = m.peer; applyState(m.data); });
   G.on('mc', m => { if (m.peer === hostPeer && m.data && typeof m.data.t === 'string') { if (S) S.mc = clean(m.data.t); const k = typeof m.data.k === 'string' && /^[a-z]+\d{0,2}[b-e]?$/.test(m.data.k) ? m.data.k : null, v = typeof m.data.v === 'string' && MCST[m.data.v] ? m.data.v : null; MC.say(m.data.t.slice(0, 300), k, v); } });
   G.on('nt', m => { if (m.data && (m.data.to === prof.pid || m.data.to === '*') && (m.peer === hostPeer || m.peer === 'host')) { toast(String(m.data.m).slice(0, 140)); if (m.data.x && m.data.to === prof.pid) setTimeout(() => leaveRoom(true), 1500); } });
@@ -940,7 +942,7 @@ let joinCode = '';
 function pres(patch) { if (G) G.presence(patch).catch(() => {}); }
 function applyState(ns) {
   const prev = S; S = ns;
-  if (S.phase === 'play' && myRound !== S.round) { myRound = S.round; marks = {}; undoS = []; }
+  if (S.phase === 'play' && myRound !== S.round) { myRound = S.round; marks = {}; undoS = []; strokes = []; }
   const p = me();
   if (p && S.phase === 'result' && paidRound !== S.round) { paidRound = S.round; prof.bal = p.bal; saveProf(); }
   if (prev && prev.phase !== S.phase) {
@@ -1050,11 +1052,27 @@ function renderPlay() {
   MC.setRound(S.vg, S.vs); renderMcLine();
   $('spect').hidden = !!inR; $('bCho').disabled = !inR; $('bKinh').disabled = !inR;
   renderTicket();
-  $('pens').innerHTML = PENS.map(([nm, col], i) => `<button data-pen="${i}" class="${pen === i ? 'on' : ''}" aria-label="Bút ${nm}"><svg viewBox="0 0 20 44"><rect x="5" y="2" width="10" height="30" rx="3" fill="${col}"/><rect x="5" y="9" width="10" height="3" fill="#fff8"/><path d="M5 32h10l-5 10z" fill="#f2dcc0"/><path d="M8.5 39h3l-1.5 3z" fill="${col}"/></svg></button>`).join('');
+  $('pens').innerHTML = PENS.map(([nm, col], i) => `<button data-pen="${i}" class="${pen === i && !freeOn ? 'on' : ''}" aria-label="Bút ${nm}"><svg viewBox="0 0 20 44"><rect x="5" y="2" width="10" height="30" rx="3" fill="${col}"/><rect x="5" y="9" width="10" height="3" fill="#fff8"/><path d="M5 32h10l-5 10z" fill="#f2dcc0"/><path d="M8.5 39h3l-1.5 3z" fill="${col}"/></svg></button>`).join('');
+  $('pens').insertAdjacentHTML('beforeend', `<button data-pen="free" class="free${freeOn ? ' on' : ''}" aria-label="Bút vẽ tự do" title="Vẽ tự do"><svg viewBox="0 0 20 44"><path d="M4 36 L14 6 L17 7 L7 37 Z" fill="${PENS[pen][1]}"/><path d="M4 36 L7 37 L4 41 Z" fill="#3b1d17"/><path d="M2 42 q4 -3 8 0 t8 0" stroke="${PENS[pen][1]}" stroke-width="1.6" fill="none"/></svg></button>`);
   $('gPlayers').innerHTML = S.players.filter(x => S.parts.includes(x.pid)).map(x => pCard(x, true)).join('');
   renderChat();
 }
-function renderTicket() { const p = me(); $('gTk').innerHTML = p && p.tk ? ticketHTML(p.tk, true) : '<p class="mut">Bạn chưa có vé trong phòng này.</p>'; }
+function renderTicket() { const p = me(); $('gTk').innerHTML = p && p.tk ? ticketHTML(p.tk, true) + `<canvas id="drawC" class="${freeOn ? 'on' : ''}" aria-hidden="true"></canvas>` : '<p class="mut">Bạn chưa có vé trong phòng này.</p>'; drawInit(); }
+/* Bút vẽ tự do: nét vẽ lưu theo tỉ lệ khung vé, chỉ trên máy mình, không ảnh hưởng luật chơi */
+function drawInit() {
+  const c = $('drawC'); if (!c) return; const r = c.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+  c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); drawAll();
+  const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+  c.onpointerdown = e => { if (!freeOn) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {} curStroke = { c: PENS[pen][1], p: [pt(e)] }; strokes.push(curStroke); };
+  c.onpointermove = e => { if (!curStroke) return; e.preventDefault(); const q = pt(e), l = curStroke.p[curStroke.p.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002) { curStroke.p.push(q); drawAll(); } };
+  c.onpointerup = c.onpointercancel = () => { if (!curStroke) return; if (curStroke.p.length === 1) curStroke.p.push([curStroke.p[0][0] + 0.001, curStroke.p[0][1]]); undoS.push(['s']); if (undoS.length > 100) undoS.shift(); curStroke = null; drawAll(); };
+}
+function drawAll() {
+  const c = $('drawC'); if (!c) return; const x = c.getContext('2d'), w = c.width, h = c.height; x.clearRect(0, 0, w, h);
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, w / 110); x.globalAlpha = .85;
+  strokes.forEach(s => { x.strokeStyle = s.c; x.beginPath(); s.p.forEach((q, i) => i ? x.lineTo(q[0] * w, q[1] * h) : x.moveTo(q[0] * w, q[1] * h)); x.stroke(); });
+}
+window.addEventListener('resize', () => { if ($('drawC')) drawInit(); });
 function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<p><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join(''); el.scrollTop = el.scrollHeight; }
 function renderResult() {
   if (!S) return;
@@ -1115,9 +1133,9 @@ $('bCall').onclick = () => callNext();
 $('bAuto').onclick = () => { if (!IS_HOST) return; S.auto = !S.auto; if (S.auto) { if (!busy) autoT = setTimeout(callNext, 400); } else clearTimeout(autoT); sync(); };
 $('bBoard').onclick = () => { $('board').hidden = !$('board').hidden; $('bBoard').textContent = $('board').hidden ? 'Xem bảng 90 số' : 'Ẩn bảng 90 số'; };
 $('gTk').onclick = e => { const c = e.target.closest('[data-n]'); if (c) tapNum(+c.dataset.n); };
-$('pens').onclick = e => { const b = e.target.closest('[data-pen]'); if (b) { pen = +b.dataset.pen; renderPlay(); } };
-$('bUndo').onclick = () => { const u = undoS.pop(); if (!u) return toast('Không còn gì để hoàn tác'); if (u[1]) marks[u[0]] = u[1]; else delete marks[u[0]]; renderTicket(); };
-$('bClear').onclick = async () => { if (await ask('Xóa hết dấu bút?', 'Các dấu trên vé sẽ bị xóa. Số đã gọi vẫn giữ nguyên.')) { undoS = []; marks = {}; renderTicket(); } };
+$('pens').onclick = e => { const b = e.target.closest('[data-pen]'); if (!b) return; if (b.dataset.pen === 'free') { freeOn = !freeOn; toast(freeOn ? 'Bút vẽ tự do: vẽ lên vé bằng màu bút đang chọn. Bấm lại để tắt.' : 'Đã tắt bút vẽ tự do'); } else { pen = +b.dataset.pen; } renderPlay(); };
+$('bUndo').onclick = () => { const u = undoS.pop(); if (!u) return toast('Không còn gì để hoàn tác'); if (u[0] === 's') { strokes.pop(); return drawAll(); } if (u[1]) marks[u[0]] = u[1]; else delete marks[u[0]]; renderTicket(); };
+$('bClear').onclick = async () => { if (await ask('Xóa hết dấu bút?', 'Các dấu và nét vẽ trên vé sẽ bị xóa. Số đã gọi vẫn giữ nguyên.')) { undoS = []; marks = {}; strokes = []; renderTicket(); } };
 $('bCho').onclick = () => myAct('cho');
 $('bKinh').onclick = () => myAct('kinh');
 $('bSend').onclick = () => { sendChat($('iChat').value); $('iChat').value = ''; };

@@ -69,6 +69,7 @@ def main():
     from vieneu import Vieneu
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    os.environ["FFMPEG_BIN"] = ffmpeg
     tts = Vieneu()
     try:
         presets = [str(v) for v in tts.list_preset_voices()]
@@ -103,6 +104,15 @@ def main():
                 tts.save(audio, wav)
                 af = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=%s,loudnorm=I=-16:TP=-1.5" % st.get("tempo", 1.0)
                 subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", wav, "-af", af, "-ac", "1", "-ar", "24000", "-b:a", "48k", mp3], check=True)
+            # Cắt âm thừa phía sau (tiếng lạ sau khoảng lặng dài) — xem tools/trim_voice.py
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                import trim_voice
+                gap = 0.3 if key[0] == "m" else (0.9 if not key[0] in "nq" else None)
+                if gap:
+                    trim_voice.save(trim_voice.trim(trim_voice.load(mp3), gap), mp3)
+            except Exception as e:
+                print("  (bỏ qua bước cắt âm thừa:", e, ")")
             print("%s %3d/203 %s  %s" % (st["id"], i + 1, key, text))
         print("== Xong", st["id"], "trong %.0f giây" % (time.time() - t0))
     with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
