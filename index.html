@@ -128,7 +128,7 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .chat p{margin:0 0 4px}.chat b{color:var(--head)}
 .emo{display:flex;gap:6px;margin-top:8px}.emo button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 /* result */
-.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}
+.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}.wtkb{position:relative}.wdraw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}.wlg{font-size:13px;margin:4px 0 0}.hitk{display:inline-block;width:14px;height:14px;vertical-align:-2px;border-radius:3px;box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}
 .win{text-align:center;color:#fbe6c0;border-radius:22px;padding:28px 16px;background:radial-gradient(120% 90% at 50% 0,#b3343a,#6a1520)}
 .win h2{color:var(--gold);font-size:clamp(40px,12vw,56px)}
 .win .names{font-size:22px;font-weight:800;color:#fff;margin:10px 0}
@@ -601,7 +601,7 @@ async function startRound() {
   if (ps.length < 2) return toast('Cần ít nhất 2 người có vé để bắt đầu');
   if (ps.length > 20) return;
   ps.forEach(p => { if (p.bal < S.stake) { p.bal += 1000; p.refill = (p.refill || 0) + 1000; sys(p.name + ' được cấp lại 1.000 điểm miễn phí.'); } });
-  S.wm = {}; S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
+  S.wm = {}; S.ws = {}; S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
   S.vg = rnd(2) ? 'f' : 'm'; S.vs = rnd(1000); { const o = LIB ? LIB.filter(id => id !== S.vv) : []; S.vv = LIB ? pick(o.length ? o : LIB) : null; } prefetchVoice(S.vv); botFlags = {}; sinceBan = 9; choQ = []; finalized = false;
   marks = {}; undoS = []; strokes = []; myRound = S.round; show('s5'); sync();
   await mcSay(L('greet'));
@@ -645,7 +645,16 @@ function botsReact() {
   });
 }
 function notify(pid, m) { if (pid === prof.pid) toast(m); else if (MODE === 'online') emit('nt', { to: pid, m }); }
-function packMarks() { const o = {}; const p = me(); if (!p || !p.tk) return o; rowsOf(p.tk).flat().forEach(n => { if (marks[n]) o[n] = marks[n]; }); return o; }
+function packMarks() { const o = {}; const p = me(); if (!p || !p.tk) return o; rowsOf(p.tk).flat().forEach(n => { if (marks[n]) o[n] = marks[n]; });
+  let budget = 2000; const sv = []; strokes.forEach(st => { if (budget <= 0 || !st.p.length) return; const step = Math.max(1, Math.ceil(st.p.length / Math.min(st.p.length, budget))); const pts = st.p.filter((q, i) => i % step === 0 || i === st.p.length - 1).map(q => [Math.round(q[0] * 1000), Math.round(q[1] * 1000)]); budget -= pts.length; sv.push({ c: st.c, p: pts }); });
+  if (sv.length) o.s = sv; return o; }
+function cleanStrokes(m) {
+  const cols = PENS.map(x => x[1]), out = []; let n = 0; if (!m || !Array.isArray(m.s)) return out;
+  for (const st of m.s.slice(0, 200)) { if (!st || !cols.includes(st.c) || !Array.isArray(st.p)) continue; const pts = [];
+    for (const q of st.p) { if (n >= 2000) break; if (Array.isArray(q) && q.length === 2 && q.every(v => Number.isFinite(v) && v >= -50 && v <= 1050)) { pts.push([Math.round(q[0]), Math.round(q[1])]); n++; } }
+    if (pts.length) out.push({ c: st.c, p: pts }); }
+  return out;
+}
 function cleanMarks(tk, m) { const o = {}, cols = PENS.map(x => x[1]); if (!m || typeof m !== 'object') return o; rowsOf(tk).flat().forEach(n => { if (cols.includes(m[n])) o[n] = m[n]; }); return o; }
 function claim(pid, type, mk) {
   if (!IS_HOST || !S) return; const p = S.players.find(x => x.pid === pid);
@@ -654,7 +663,7 @@ function claim(pid, type, mk) {
   if (type === 'kinh') {
     if (!(S.phase === 'play' || S.phase === 'kinh') || S.win.includes(pid)) return;
     if (!rowFull(p.tk, cs)) return notify(pid, 'Chưa kinh đâu nha! Hàng ngang phải đủ 5 số đã được gọi. Dò lại nè!');
-    S.win.push(pid); S.wm = S.wm || {}; S.wm[pid] = cleanMarks(p.tk, mk); clearTimeout(autoT);
+    S.win.push(pid); S.wm = S.wm || {}; S.ws = S.ws || {}; let wm = cleanMarks(p.tk, mk); const ws = cleanStrokes(mk); if (!Object.keys(wm).length && !ws.length) rowsOf(p.tk).flat().forEach(n => { if (cs.has(n)) wm[n] = PENS[0][1]; }); S.wm[pid] = wm; S.ws[pid] = ws; clearTimeout(autoT);
     if (S.phase === 'play') { S.phase = 'kinh'; winT = setTimeout(finalize, 4000); mcSay(L('wait')); }
     if (MODE === 'online') emit('nt', { to: '*', m: p.name + ' báo KINH hợp lệ!' }); else if (pid !== prof.pid) toast(p.name + ' báo KINH!');
     sync();
@@ -1044,7 +1053,7 @@ function renderMcLine() { if (S && S.mc) $('say').textContent = '“' + S.mc + '
 let lastCur = null;
 function renderPlay() {
   if (!S) return;
-  $('gWin').innerHTML = S.phase === 'kinh' ? winTks() : '';
+  $('gWin').innerHTML = S.phase === 'kinh' ? winTks() : ''; drawWin($('gWin'));
   const p = me(), inR = p && S.parts.includes(p.pid);
   $('gTitle').textContent = 'Ván ' + S.round;
   $('gMeta').textContent = (MODE === 'online' ? '#' + S.code + ' · ' : '') + S.stake + ' điểm/người · ' + S.called.length + '/90 số';
@@ -1084,11 +1093,19 @@ function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<
 function winTks() {
   if (!S || !S.win || !S.win.length) return '';
   const cs = calledSet();
-  return S.win.map(pid => { const p = S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><div class="mt">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}</div></div>`; }).join('');
+  return S.win.map(pid => { const p = S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><p class="mut wlg">Cả tờ vé với các số ${esc(p.name)} đã khoanh · <span class="hitk"></span> hàng KINH</p><div class="mt wtkb">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}<canvas class="wdraw" data-pid="${esc(pid)}" aria-hidden="true"></canvas></div></div>`; }).join('');
+}
+function drawWin(root) {
+  root.querySelectorAll('canvas.wdraw').forEach(c => {
+    const st = (S.ws && S.ws[c.dataset.pid]) || []; if (!st.length) return; const r = c.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); const x = c.getContext('2d'), w = c.width, h = c.height;
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, w / 110); x.globalAlpha = .85;
+    st.forEach(s => { x.strokeStyle = s.c; x.beginPath(); s.p.forEach((q, i) => i ? x.lineTo(q[0] / 1000 * w, q[1] / 1000 * h) : x.moveTo(q[0] / 1000 * w, q[1] / 1000 * h)); x.stroke(); });
+  });
 }
 function renderResult() {
   if (!S) return;
-  $('wTks').innerHTML = winTks();
+  $('wTks').innerHTML = winTks(); drawWin($('wTks'));
   const nm = pid => (S.players.find(p => p.pid === pid) || (rounds[rounds.length - 1] || { parts: [] }).parts.map(a => ({ pid: a[0], name: a[1] })).find(p => p.pid === pid) || { name: '?' }).name;
   $('wNames').textContent = S.win.map(nm).join(' · ');
   $('wSub').textContent = S.win.length > 1 ? 'Kinh trùng! Hard-Teached chúc mừng tất cả người thắng!' : 'Hard-Teached chúc mừng người chiến thắng!';
