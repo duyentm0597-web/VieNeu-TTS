@@ -128,7 +128,7 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .chat p{margin:0 0 4px}.chat b{color:var(--head)}
 .emo{display:flex;gap:6px;margin-top:8px}.emo button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 /* result */
-.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}
+.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}.wbox{position:relative}.wbox .ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ink path{fill:none;stroke-width:3.5px;stroke-linecap:round;stroke-linejoin:round;opacity:.85;vector-effect:non-scaling-stroke}
 .win{text-align:center;color:#fbe6c0;border-radius:22px;padding:28px 16px;background:radial-gradient(120% 90% at 50% 0,#b3343a,#6a1520)}
 .win h2{color:var(--gold);font-size:clamp(40px,12vw,56px)}
 .win .names{font-size:22px;font-weight:800;color:#fff;margin:10px 0}
@@ -601,7 +601,7 @@ async function startRound() {
   if (ps.length < 2) return toast('Cần ít nhất 2 người có vé để bắt đầu');
   if (ps.length > 20) return;
   ps.forEach(p => { if (p.bal < S.stake) { p.bal += 1000; p.refill = (p.refill || 0) + 1000; sys(p.name + ' được cấp lại 1.000 điểm miễn phí.'); } });
-  S.wm = {}; S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
+  S.wm = {}; S.wi = {}; S.wp = {}; S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
   S.vg = rnd(2) ? 'f' : 'm'; S.vs = rnd(1000); { const o = LIB ? LIB.filter(id => id !== S.vv) : []; S.vv = LIB ? pick(o.length ? o : LIB) : null; } prefetchVoice(S.vv); botFlags = {}; sinceBan = 9; choQ = []; finalized = false;
   marks = {}; undoS = []; strokes = []; myRound = S.round; show('s5'); sync();
   await mcSay(L('greet'));
@@ -646,15 +646,37 @@ function botsReact() {
 }
 function notify(pid, m) { if (pid === prof.pid) toast(m); else if (MODE === 'online') emit('nt', { to: pid, m }); }
 function packMarks() { const o = {}; const p = me(); if (!p || !p.tk) return o; rowsOf(p.tk).flat().forEach(n => { if (marks[n]) o[n] = marks[n]; }); return o; }
+/* Nét vẽ tự do nén thành chuỗi ngắn để gửi kèm lúc báo KINH (máy chủ phòng giới hạn 4.000 ký tự mỗi tin) */
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', INK_MAX = 2200;
+function packInk() {
+  const e = v => { v = Math.max(0, Math.min(4095, Math.round(v * 4095))); return B64[v >> 6] + B64[v & 63]; };
+  for (let d = 0.006; d < 0.2; d *= 1.35) {
+    const o = strokes.map(s => { const q = s.p, k = [q[0]]; q.forEach((a, i) => { const l = k[k.length - 1]; if (i && (i === q.length - 1 || Math.hypot(a[0] - l[0], a[1] - l[1]) >= d)) k.push(a); }); return B64[Math.max(0, PENS.findIndex(x => x[1] === s.c))] + k.map(a => e(a[0]) + e(a[1])).join(''); }).join('.');
+    if (o.length <= INK_MAX) return o;
+  }
+  return '';
+}
+function cleanInk(x) { return typeof x === 'string' && x.length <= INK_MAX && /^[\w.-]*$/.test(x) ? x : ''; }
+function inkSVG(x) {
+  x = cleanInk(x); if (!x) return '';
+  const v = (s, i) => Math.round((B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1])) / 4.095);
+  return '<svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">' + x.split('.').map(s => {
+    const c = PENS[B64.indexOf(s[0])], p = []; if (!c) return ''; for (let i = 1; i + 3 < s.length; i += 4) p.push([v(s, i), v(s, i + 2)]); if (!p.length) return '';
+    let d = 'M' + p[0]; for (let i = 1; i < p.length - 1; i++) d += 'Q' + p[i] + ' ' + (p[i][0] + p[i + 1][0]) / 2 + ',' + (p[i][1] + p[i + 1][1]) / 2; d += 'L' + p[p.length - 1];
+    return `<path d="${d}" stroke="${c[1]}"/>`;
+  }).join('') + '</svg>';
+}
+/* Bot không tự khoanh: khoanh giúp mọi số đã gọi có trên vé */
+function autoMarks(tk, cs) { const o = {}; rowsOf(tk).flat().forEach(n => { if (cs.has(n)) o[n] = PENS[0][1]; }); return o; }
 function cleanMarks(tk, m) { const o = {}, cols = PENS.map(x => x[1]); if (!m || typeof m !== 'object') return o; rowsOf(tk).flat().forEach(n => { if (cols.includes(m[n])) o[n] = m[n]; }); return o; }
-function claim(pid, type, mk) {
+function claim(pid, type, mk, ink) {
   if (!IS_HOST || !S) return; const p = S.players.find(x => x.pid === pid);
   if (!p || !p.tk || !S.parts.includes(pid)) return;
   const cs = calledSet();
   if (type === 'kinh') {
     if (!(S.phase === 'play' || S.phase === 'kinh') || S.win.includes(pid)) return;
     if (!rowFull(p.tk, cs)) return notify(pid, 'Chưa kinh đâu nha! Hàng ngang phải đủ 5 số đã được gọi. Dò lại nè!');
-    S.win.push(pid); S.wm = S.wm || {}; S.wm[pid] = cleanMarks(p.tk, mk); clearTimeout(autoT);
+    S.win.push(pid); S.wm = S.wm || {}; const wm = cleanMarks(p.tk, mk); S.wm[pid] = Object.keys(wm).length ? wm : autoMarks(p.tk, cs); S.wi = S.wi || {}; S.wi[pid] = cleanInk(ink); S.wp = S.wp || {}; S.wp[pid] = { name: p.name, av: p.av, tk: p.tk }; clearTimeout(autoT);
     if (S.phase === 'play') { S.phase = 'kinh'; winT = setTimeout(finalize, 4000); mcSay(L('wait')); }
     if (MODE === 'online') emit('nt', { to: '*', m: p.name + ' báo KINH hợp lệ!' }); else if (pid !== prof.pid) toast(p.name + ' báo KINH!');
     sync();
@@ -921,7 +943,7 @@ function hostPeers(ch) {
     p.off = false; p.name = name; p.av = av; p.rd = !!pr.rd; if (typeof pr.vid === 'string' && pr.vid.length < 80) p.vid = pr.vid;
     if (pr.tk !== p.tk && S.phase !== 'play' && S.phase !== 'kinh') { if (pr.tk === null) p.tk = null; else if (TICKETS[pr.tk] && !tkUsed(pr.tk)) p.tk = pr.tk; }
     const ls = lastSeen[pr.pid] || (lastSeen[pr.pid] = {});
-    if (pr.cl && pr.cl.id && pr.cl.id !== ls.cl) { ls.cl = pr.cl.id; if (pr.cl.r === S.round) claim(pr.pid, pr.cl.t === 'kinh' ? 'kinh' : 'cho', pr.cl.m); }
+    if (pr.cl && pr.cl.id && pr.cl.id !== ls.cl) { ls.cl = pr.cl.id; if (pr.cl.r === S.round) claim(pr.pid, pr.cl.t === 'kinh' ? 'kinh' : 'cho', pr.cl.m, pr.cl.k); }
     if (pr.ch && pr.ch.id && pr.ch.id !== ls.ch) { ls.ch = pr.ch.id; chatLog.push({ n: name, t: String(pr.ch.t || '').slice(0, 120) }); chatLog = chatLog.slice(-30); emit('ch', chatLog.slice(-15)); renderChat(); }
   });
   if (ch.joined.length) { emit('ch', chatLog.slice(-15)); rounds.forEach((r, i) => setTimeout(() => emit('rd', { i, r }), 150 * (i + 1))); }
@@ -979,7 +1001,7 @@ function myAct(type) {
   } else {
     if (!rows.some(r => r.filter(n => cs.has(n) && marks[n]).length === 4 && r.filter(n => cs.has(n)).length === 4)) return toast('Chưa có hàng nào đánh dấu 4/5 số đã gọi');
   }
-  if (IS_HOST) claim(p.pid, type, type === 'kinh' ? packMarks() : null); else { pres({ cl: { t: type, id: uid(), r: S.round, m: type === 'kinh' ? packMarks() : null } }); toast(type === 'kinh' ? 'Đã báo KINH, chờ MC xác nhận…' : 'Đã báo CHỜ!'); }
+  if (IS_HOST) claim(p.pid, type, type === 'kinh' ? packMarks() : null, type === 'kinh' ? packInk() : ''); else { pres({ cl: { t: type, id: uid(), r: S.round, m: type === 'kinh' ? packMarks() : null, k: type === 'kinh' ? packInk() : '' } }); toast(type === 'kinh' ? 'Đã báo KINH, chờ MC xác nhận…' : 'Đã báo CHỜ!'); }
 }
 function sendChat(t) {
   t = String(t || '').trim().slice(0, 120); if (!t || !S) return;
@@ -1044,7 +1066,7 @@ function renderMcLine() { if (S && S.mc) $('say').textContent = '“' + S.mc + '
 let lastCur = null;
 function renderPlay() {
   if (!S) return;
-  $('gWin').innerHTML = S.phase === 'kinh' ? winTks() : '';
+  $('gWin').innerHTML = S.phase === 'kinh' ? winTks() : ''; if (S.phase === 'kinh' && cur === 's5') showWin('gWin');
   const p = me(), inR = p && S.parts.includes(p.pid);
   $('gTitle').textContent = 'Ván ' + S.round;
   $('gMeta').textContent = (MODE === 'online' ? '#' + S.code + ' · ' : '') + S.stake + ' điểm/người · ' + S.called.length + '/90 số';
@@ -1084,11 +1106,17 @@ function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<
 function winTks() {
   if (!S || !S.win || !S.win.length) return '';
   const cs = calledSet();
-  return S.win.map(pid => { const p = S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><div class="mt">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}</div></div>`; }).join('');
+  return S.win.map(pid => { const p = (S.wp && S.wp[pid]) || S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><div class="mt wbox">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}${inkSVG(S.wi && S.wi[pid])}</div></div>`; }).join('');
+}
+/* Có người KINH thì cuộn tới để thấy trọn tờ vé; mỗi người thắng chỉ cuộn một lần mỗi màn hình */
+let winSeen = '';
+function showWin(id) {
+  const k = id + S.round + ':' + S.win.length; if (k === winSeen) return; winSeen = k;
+  setTimeout(() => { const el = $(id); if (el.firstElementChild && el.offsetParent) el.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
 }
 function renderResult() {
   if (!S) return;
-  $('wTks').innerHTML = winTks();
+  $('wTks').innerHTML = winTks(); if (S.phase === 'result' && cur === 's6') showWin('wTks');
   const nm = pid => (S.players.find(p => p.pid === pid) || (rounds[rounds.length - 1] || { parts: [] }).parts.map(a => ({ pid: a[0], name: a[1] })).find(p => p.pid === pid) || { name: '?' }).name;
   $('wNames').textContent = S.win.map(nm).join(' · ');
   $('wSub').textContent = S.win.length > 1 ? 'Kinh trùng! Hard-Teached chúc mừng tất cả người thắng!' : 'Hard-Teached chúc mừng người chiến thắng!';
