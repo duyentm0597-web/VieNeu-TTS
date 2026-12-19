@@ -128,6 +128,7 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .chat p{margin:0 0 4px}.chat b{color:var(--head)}
 .emo{display:flex;gap:6px;margin-top:8px}.emo button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 /* result */
+.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}
 .win{text-align:center;color:#fbe6c0;border-radius:22px;padding:28px 16px;background:radial-gradient(120% 90% at 50% 0,#b3343a,#6a1520)}
 .win h2{color:var(--gold);font-size:clamp(40px,12vw,56px)}
 .win .names{font-size:22px;font-weight:800;color:#fff;margin:10px 0}
@@ -276,6 +277,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:#a8262f;border:0;backgr
       <div class="ctl"><button id="bBoard" style="background:#ffffff22;color:#fbe6c0">Xem bảng 90 số</button></div>
       <div class="board" id="board" hidden></div>
     </div>
+    <div id="gWin"></div>
     <div class="card">
       <div id="gTk"></div>
       <div class="pens" id="pens"></div>
@@ -306,6 +308,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:#a8262f;border:0;backgr
       <div id="wSub">Hard-Teached chúc mừng người chiến thắng!</div>
       <div class="fl" style="color:var(--gold);font-size:22px;letter-spacing:20px;margin-top:10px" aria-hidden="true">✦✿✦</div>
     </div>
+    <div id="wTks"></div>
     <div class="card mt">
       <h3>Điểm thay đổi</h3>
       <div id="deltas" class="mt"></div>
@@ -561,9 +564,10 @@ function ask(title, body) { return new Promise(res => { $('askT').textContent = 
 
 /* ---------- Vé ---------- */
 function ring(c) { return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c9 0 16 6.5 16 15.5S29.5 36 20 36 4 29 4 20 11.5 4.2 21.5 4.6" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" opacity=".9"/></svg>`; }
-function ticketHTML(id, interactive) {
-  const t = TICKETS[id];
-  const blk = rows => `<div class="tg">${rows.map(r => r.map(n => n ? `<div class="n" data-n="${n}" role="button" aria-label="Số ${n}${marks[n] ? ', đã đánh dấu' : ''}">${n}${marks[n] && interactive ? ring(marks[n]) : ''}</div>` : '<div></div>').join('')).join('')}</div>`;
+function ticketHTML(id, interactive, mk, cs) {
+  const t = TICKETS[id], M = mk || marks, show = interactive || !!mk;
+  const hit = new Set(); if (cs) t.grid.forEach(r => { const ns = r.filter(Boolean); if (ns.length && ns.every(n => cs.has(n))) ns.forEach(n => hit.add(n)); });
+  const blk = rows => `<div class="tg">${rows.map(r => r.map(n => n ? `<div class="n${hit.has(n) ? ' hit' : ''}"${mk ? '' : ` data-n="${n}" role="button"`} aria-label="Số ${n}${M[n] ? ', đã đánh dấu' : ''}">${n}${M[n] && show ? ring(M[n]) : ''}</div>` : '<div></div>').join('')).join('')}</div>`;
   const g = t.grid;
   return `<div class="tk" style="--tc:${t.hex}"><div class="hd"><i>✿✿✿</i>HARD-TEACHED<i>✿✿✿</i></div>${blk(g.slice(0, 3))}<div class="bn"><span>Chơi thua không quạo</span><b>${t.id}</b></div>${blk(g.slice(3, 6))}<div class="bn"><span>Tài lộc đầy nhà</span><b>45 số</b></div>${blk(g.slice(6, 9))}<div class="ft">HARD-TEACHED TỐT NHẤT</div></div>`;
 }
@@ -597,7 +601,7 @@ async function startRound() {
   if (ps.length < 2) return toast('Cần ít nhất 2 người có vé để bắt đầu');
   if (ps.length > 20) return;
   ps.forEach(p => { if (p.bal < S.stake) { p.bal += 1000; p.refill = (p.refill || 0) + 1000; sys(p.name + ' được cấp lại 1.000 điểm miễn phí.'); } });
-  S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
+  S.wm = {}; S.round = rounds.length + 1; S.parts = ps.map(p => p.pid); deck = shuffle90(); S.called = []; S.cho = []; S.win = []; S.delta = {}; S.phase = 'play';
   S.vg = rnd(2) ? 'f' : 'm'; S.vs = rnd(1000); { const o = LIB ? LIB.filter(id => id !== S.vv) : []; S.vv = LIB ? pick(o.length ? o : LIB) : null; } prefetchVoice(S.vv); botFlags = {}; sinceBan = 9; choQ = []; finalized = false;
   marks = {}; undoS = []; strokes = []; myRound = S.round; show('s5'); sync();
   await mcSay(L('greet'));
@@ -641,14 +645,16 @@ function botsReact() {
   });
 }
 function notify(pid, m) { if (pid === prof.pid) toast(m); else if (MODE === 'online') emit('nt', { to: pid, m }); }
-function claim(pid, type) {
+function packMarks() { const o = {}; const p = me(); if (!p || !p.tk) return o; rowsOf(p.tk).flat().forEach(n => { if (marks[n]) o[n] = marks[n]; }); return o; }
+function cleanMarks(tk, m) { const o = {}, cols = PENS.map(x => x[1]); if (!m || typeof m !== 'object') return o; rowsOf(tk).flat().forEach(n => { if (cols.includes(m[n])) o[n] = m[n]; }); return o; }
+function claim(pid, type, mk) {
   if (!IS_HOST || !S) return; const p = S.players.find(x => x.pid === pid);
   if (!p || !p.tk || !S.parts.includes(pid)) return;
   const cs = calledSet();
   if (type === 'kinh') {
     if (!(S.phase === 'play' || S.phase === 'kinh') || S.win.includes(pid)) return;
     if (!rowFull(p.tk, cs)) return notify(pid, 'Chưa kinh đâu nha! Hàng ngang phải đủ 5 số đã được gọi. Dò lại nè!');
-    S.win.push(pid); clearTimeout(autoT);
+    S.win.push(pid); S.wm = S.wm || {}; S.wm[pid] = cleanMarks(p.tk, mk); clearTimeout(autoT);
     if (S.phase === 'play') { S.phase = 'kinh'; winT = setTimeout(finalize, 4000); mcSay(L('wait')); }
     if (MODE === 'online') emit('nt', { to: '*', m: p.name + ' báo KINH hợp lệ!' }); else if (pid !== prof.pid) toast(p.name + ' báo KINH!');
     sync();
@@ -915,7 +921,7 @@ function hostPeers(ch) {
     p.off = false; p.name = name; p.av = av; p.rd = !!pr.rd; if (typeof pr.vid === 'string' && pr.vid.length < 80) p.vid = pr.vid;
     if (pr.tk !== p.tk && S.phase !== 'play' && S.phase !== 'kinh') { if (pr.tk === null) p.tk = null; else if (TICKETS[pr.tk] && !tkUsed(pr.tk)) p.tk = pr.tk; }
     const ls = lastSeen[pr.pid] || (lastSeen[pr.pid] = {});
-    if (pr.cl && pr.cl.id && pr.cl.id !== ls.cl) { ls.cl = pr.cl.id; if (pr.cl.r === S.round) claim(pr.pid, pr.cl.t === 'kinh' ? 'kinh' : 'cho'); }
+    if (pr.cl && pr.cl.id && pr.cl.id !== ls.cl) { ls.cl = pr.cl.id; if (pr.cl.r === S.round) claim(pr.pid, pr.cl.t === 'kinh' ? 'kinh' : 'cho', pr.cl.m); }
     if (pr.ch && pr.ch.id && pr.ch.id !== ls.ch) { ls.ch = pr.ch.id; chatLog.push({ n: name, t: String(pr.ch.t || '').slice(0, 120) }); chatLog = chatLog.slice(-30); emit('ch', chatLog.slice(-15)); renderChat(); }
   });
   if (ch.joined.length) { emit('ch', chatLog.slice(-15)); rounds.forEach((r, i) => setTimeout(() => emit('rd', { i, r }), 150 * (i + 1))); }
@@ -973,7 +979,7 @@ function myAct(type) {
   } else {
     if (!rows.some(r => r.filter(n => cs.has(n) && marks[n]).length === 4 && r.filter(n => cs.has(n)).length === 4)) return toast('Chưa có hàng nào đánh dấu 4/5 số đã gọi');
   }
-  if (IS_HOST) claim(p.pid, type); else { pres({ cl: { t: type, id: uid(), r: S.round } }); toast(type === 'kinh' ? 'Đã báo KINH, chờ MC xác nhận…' : 'Đã báo CHỜ!'); }
+  if (IS_HOST) claim(p.pid, type, type === 'kinh' ? packMarks() : null); else { pres({ cl: { t: type, id: uid(), r: S.round, m: type === 'kinh' ? packMarks() : null } }); toast(type === 'kinh' ? 'Đã báo KINH, chờ MC xác nhận…' : 'Đã báo CHỜ!'); }
 }
 function sendChat(t) {
   t = String(t || '').trim().slice(0, 120); if (!t || !S) return;
@@ -1038,6 +1044,7 @@ function renderMcLine() { if (S && S.mc) $('say').textContent = '“' + S.mc + '
 let lastCur = null;
 function renderPlay() {
   if (!S) return;
+  $('gWin').innerHTML = S.phase === 'kinh' ? winTks() : '';
   const p = me(), inR = p && S.parts.includes(p.pid);
   $('gTitle').textContent = 'Ván ' + S.round;
   $('gMeta').textContent = (MODE === 'online' ? '#' + S.code + ' · ' : '') + S.stake + ' điểm/người · ' + S.called.length + '/90 số';
@@ -1074,8 +1081,14 @@ function drawAll() {
 }
 window.addEventListener('resize', () => { if ($('drawC')) drawInit(); });
 function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<p><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join(''); el.scrollTop = el.scrollHeight; }
+function winTks() {
+  if (!S || !S.win || !S.win.length) return '';
+  const cs = calledSet();
+  return S.win.map(pid => { const p = S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><div class="mt">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}</div></div>`; }).join('');
+}
 function renderResult() {
   if (!S) return;
+  $('wTks').innerHTML = winTks();
   const nm = pid => (S.players.find(p => p.pid === pid) || (rounds[rounds.length - 1] || { parts: [] }).parts.map(a => ({ pid: a[0], name: a[1] })).find(p => p.pid === pid) || { name: '?' }).name;
   $('wNames').textContent = S.win.map(nm).join(' · ');
   $('wSub').textContent = S.win.length > 1 ? 'Kinh trùng! Hard-Teached chúc mừng tất cả người thắng!' : 'Hard-Teached chúc mừng người chiến thắng!';
