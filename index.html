@@ -128,7 +128,7 @@ input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-rad
 .chat p{margin:0 0 4px}.chat b{color:var(--head)}
 .emo{display:flex;gap:6px;margin-top:8px}.emo button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 /* result */
-.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}.wbox{position:relative}.wbox .ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ink path{fill:none;stroke-width:3.5px;stroke-linecap:round;stroke-linejoin:round;opacity:.85;vector-effect:non-scaling-stroke}
+.tk .n.hit{box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wtk h3{color:var(--ink)}.wbox{position:relative}.wlg{font-size:13px;margin:4px 0 0}.hitk{display:inline-block;width:14px;height:14px;vertical-align:-2px;border-radius:3px;box-shadow:inset 0 0 0 3px #e0b100;background:#fff6cf}.wbox .ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ink path{fill:none;stroke-width:3.5px;stroke-linecap:round;stroke-linejoin:round;opacity:.85;vector-effect:non-scaling-stroke}
 .win{text-align:center;color:#fbe6c0;border-radius:22px;padding:28px 16px;background:radial-gradient(120% 90% at 50% 0,#b3343a,#6a1520)}
 .win h2{color:var(--gold);font-size:clamp(40px,12vw,56px)}
 .win .names{font-size:22px;font-weight:800;color:#fff;margin:10px 0}
@@ -1106,7 +1106,7 @@ function renderChat() { const el = $('chat'); el.innerHTML = chatLog.map(m => `<
 function winTks() {
   if (!S || !S.win || !S.win.length) return '';
   const cs = calledSet();
-  return S.win.map(pid => { const p = (S.wp && S.wp[pid]) || S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><div class="mt wbox">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}${inkSVG(S.wi && S.wi[pid])}</div></div>`; }).join('');
+  return S.win.map(pid => { const p = (S.wp && S.wp[pid]) || S.players.find(x => x.pid === pid); if (!p || !p.tk || !TICKETS[p.tk]) return ''; return `<div class="card mt wtk"><h3>🏆 ${esc(p.av)} ${esc(p.name)} đã KINH · ${esc(p.tk)}</h3><p class="mut wlg">Cả tờ vé với các số ${esc(p.name)} đã khoanh · <span class="hitk"></span> hàng KINH</p><div class="mt wbox">${ticketHTML(p.tk, false, (S.wm && S.wm[pid]) || {}, cs)}${inkSVG(S.wi && S.wi[pid])}</div></div>`; }).join('');
 }
 /* Có người KINH thì cuộn tới để thấy trọn tờ vé; mỗi người thắng chỉ cuộn một lần mỗi màn hình */
 let winSeen = '';
