@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bếp Âu – chơi thử</title>
+<meta name="claude:search" content="Bếp Âu bản chơi thử: game kinh doanh nhà hàng Âu 3D ở TP.HCM, khách đi vào ăn, đầu bếp nấu, phục vụ bưng món, đi chợ, giá món, đối thủ bot, tốc độ x1 x2 x5">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- loading -->
+<div id="loading" class="screen">
+  <div class="logo">Bếp Âu</div>
+  <div class="sub">Đang dọn bàn, nhóm lò…</div>
+  <div class="bar"><i id="loadbar"></i></div>
+</div>
+
+<!-- start -->
+<div id="start" class="screen hidden">
+  <div class="startcard">
+    <div class="logo">Bếp Âu</div>
+    <div class="sub">Mở quán ăn Âu ở Sài Gòn, từ một quán nhỏ thành chuỗi khắp Việt Nam</div>
+    <div id="contBox" class="hidden"><button class="btn big" id="btnCont">▶ Chơi tiếp</button><div class="hint" id="contInfo"></div><hr></div>
+    <label>Tên chủ quán <input id="inName" maxlength="16" value="Nam"></label>
+    <label>Tên nhà hàng <input id="inShop" maxlength="22" value="Bếp Âu"></label>
+    <div class="row">
+      <span>Giới tính</span>
+      <div class="seg" id="segSex"><button data-v="m" class="on">Nam</button><button data-v="f">Nữ</button></div>
+    </div>
+    <div class="row"><span>Tuổi khởi nghiệp</span>
+      <div class="seg" id="segAge"><button data-v="22">22</button><button data-v="23" class="on">23</button><button data-v="25">25</button><button data-v="28">28</button></div>
+    </div>
+    <div class="row"><span>Độ khó</span>
+      <div class="seg" id="segDiff"><button data-v="easy">Dễ</button><button data-v="normal" class="on">Bình thường</button><button data-v="hard">Khó</button></div>
+    </div>
+    <div class="hint" id="diffInfo"></div>
+    <button class="btn big" id="btnNew">Bắt đầu ở TP.HCM →</button>
+  </div>
+</div>
+
+<!-- lot picker -->
+<div id="lots" class="screen hidden">
+  <div class="lotwrap">
+    <div class="lothead">
+      <div><b>Chọn mặt bằng ở TP.HCM</b><div class="hint">Đất càng gần trung tâm càng đắt, nhưng khách đông hơn và chịu chi hơn.</div></div>
+      <div class="cap">Vốn: <b id="lotCap"></b></div>
+    </div>
+    <div class="lotbody">
+      <div class="lotimg"><img src="./assets/img/hcm.jpg" alt="TP.HCM"></div>
+      <div class="lotlist" id="lotList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- game HUD -->
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="pill money">💰 <b id="hMoney">0</b></div>
+    <div class="pill">📅 <span id="hDate"></span> · 🕒 <b id="hTime"></b></div>
+    <div class="pill">👤 <span id="hWho"></span></div>
+    <div class="pill">⭐ Uy tín <b id="hRep"></b></div>
+    <div class="speed" id="speed">
+      <button data-s="0">⏸</button><button data-s="1" class="on">x1</button><button data-s="2">x2</button><button data-s="5">x5</button><button data-s="10">x10</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="menu">🍽️<span>Thực đơn</span></button>
+    <button data-t="staff">👨‍🍳<span>Nhân viên</span></button>
+    <button data-t="mgr">🧑‍💼<span>Quản lý</span></button>
+    <button data-t="stock">🧺<span>Nguyên liệu</span></button>
+    <button data-t="build">🛠️<span>Xây dựng</span></button>
+    <button data-t="report">📊<span>Báo cáo</span></button>
+    <button data-t="map">🗺️<span>Bản đồ</span></button>
+    <button data-t="bank">🏦<span>Ngân hàng</span></button>
+    <button data-t="opt">⚙️<span>Tùy chọn</span></button>
+  </div>
+  <div class="side" id="side">
+    <div class="card">
+      <div class="ct" id="sLot"></div>
+      <div class="stats">
+        <div><small>Khách hôm nay</small><b id="sServed">0</b></div>
+        <div><small>Bỏ về</small><b id="sLost">0</b></div>
+        <div><small>Doanh thu</small><b id="sRev">0</b></div>
+      </div>
+      <div class="hint" id="sBeauty" style="margin-top:6px"></div>
+      <div class="hint" id="sOnline"></div>
+      <div class="hint" id="sClean"></div>
+      <div class="hint rushline" id="sRush"></div>
+      <button class="btn sm hidden" id="btnRepair" style="margin-top:6px;width:100%"></button>
+      <button class="btn sm mint" id="btnUpgrade" style="margin-top:6px;width:100%">⬆️ Nâng cấp quán</button>
+    </div>
+    <div class="card">
+      <div class="ct">Khách hài lòng</div>
+      <div id="meters"></div>
+    </div>
+    <div class="card">
+      <div class="ct">Kho nhanh</div>
+      <div id="miniStock" class="ministock"></div>
+    </div>
+    <div class="card rival">
+      <div class="ct">🤖 Đối thủ: Pizza Nhanh Ý</div>
+      <div id="rivalTxt" class="hint">Đang yên ắng…</div>
+      <button class="btn sm" id="btnPromo">📣 Chạy khuyến mãi (8 tr)</button>
+    </div>
+  </div>
+  <button id="sideToggle" class="sidetoggle">📋</button>
+  <div class="cambtns" id="camBtns">
+    <button data-v="shop">🏠<span>Quán</span></button>
+    <button data-v="street">🏙️<span>Phố</span></button>
+    <button data-v="wh">📦<span>Kho</span></button>
+    <button data-v="city">🗺️<span>Thành phố</span></button>
+  </div>
+  <div id="build" class="buildbar hidden">
+    <div class="bhead"><div id="buildHint" class="hint"></div><button class="btn sm" id="buildUp">⬆️ Nâng cấp quán</button><button class="btn sm ghost" id="buildRot">⟳ Xoay</button><button class="btn sm mint" id="buildDone">Xong</button></div>
+    <div id="buildTabs" class="btabs"></div>
+    <div id="buildItems" class="bitems"></div>
+  </div>
+  <div id="guide" class="guide hidden"></div>
+  <div id="toasts"></div>
+  <div id="labels"></div>
+</div>
+
+<!-- Bếp sáng tạo -->
+<div id="recipe" class="hidden">
+  <div class="rwrap">
+    <div class="rcol rleft">
+      <h3>👨‍🍳 Bếp sáng tạo</h3>
+      <div class="rtabs" id="rBase"></div>
+      <div id="rList"></div>
+      <p class="hint" id="rLimit"></p>
+    </div>
+    <div class="rcol rmid">
+      <input id="rName" maxlength="28" placeholder="Đặt tên món…">
+      <canvas id="rCanvas" width="560" height="560"></canvas>
+      <div class="hint">Bấm topping bên phải để thêm lên món, bấm nhiều lần để thêm nhiều phần, không giới hạn số loại.</div>
+    </div>
+    <div class="rcol">
+      <div class="rsec" style="margin-top:0">TOPPING</div>
+      <div class="rinfo" id="rTopsInfo"></div>
+      <div class="rgrid" id="rTops"></div>
+      <div class="rsum" id="rSum"></div>
+      <div class="rbtns"><button class="btn ghost" id="rCancel">Đóng</button><button class="btn mint" id="rSave">💾 Lưu vào thực đơn</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- modal -->
+<div id="modal" class="hidden"><div class="mbox"><button class="mx" id="mClose">✕</button><div id="mBody"></div></div></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
