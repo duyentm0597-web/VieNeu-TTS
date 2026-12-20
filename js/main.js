@@ -43,7 +43,7 @@ function newGame(opt) {
     rep: 50, prices: Object.fromEntries(Object.entries(D.DISHES).map(([k, v]) => [k, v.base])),
     menuOn: { pizza: true, pasta: true, steak: true },
     stock: { bot: 50, phomai: 70, cachua: 70, mi: 40, thitbo: 35, rau: 35 },
-    staff: { chef: 4, waiter: 3, porter: 2, cleaner: 2, shipper: 0, manager: 0, driver: 1 }, crew: null, level: 1, warehouse: false, wholesale: {}, deliveries: [],
+    staff: { chef: 4, waiter: 5, porter: 2, cleaner: 2, shipper: 0, manager: 0, driver: 1 }, crew: null, level: 1, warehouse: false, wholesale: {}, deliveries: [],
     tables: [], decor: [], kitchen: [], counters: [], counterStyle: 'mosaic', doorX: 6.9, doorSet: false, wall: 'stripe', floor: 'diamond', built: false,
     sat: Object.fromEntries(Object.keys(D.GROUPS).map(k => [k, 70])),
     recipes: [], trash: [], yards: [], dishware: 100, ads: [], tiktok: null,
@@ -369,6 +369,23 @@ function shiftGaps() {
   for (const s of shifts()) for (const role of ['chef', 'waiter']) if (!G.crew.some(m => m.role === role && shiftOf(m).i === s.i)) out.push(`${shiftTxt(s)} chưa có ${D.STAFF[role].name.toLowerCase()}`);
   return out;
 }
+// quản lý điều người từ ca dư sang ca thiếu (có người nghỉ ốm thì gọi người ca khác vào thay)
+function coverShifts() {
+  const S = shifts(), moved = [];
+  for (const role of ['chef', 'waiter', 'cleaner', 'porter', 'driver', 'shipper', 'barista']) {
+    const crew = G.crew.filter(m => m.role === role && !m.sick); if (!crew.length) continue;
+    const by = S.map(st => crew.filter(m => m.start === st.from));
+    for (const st of S) {
+      if (by[st.i].length) continue;
+      const donor = by.map((l, i) => [l, i]).filter(([l]) => l.length >= 2).sort((a, b) => b[0].length - a[0].length)[0];
+      if (!donor) continue;
+      const m = donor[0].pop(); by[st.i].push(m);
+      m.start = st.from; m.leave = st.to; m.arrive = st.from - (m.sk.resp >= 70 ? 20 : m.sk.resp < 35 ? -rnd(5, 10) : rnd(0, 10));
+      moved.push(`${m.name} (${D.STAFF[role].name.toLowerCase()}) sang ${shiftTxt(st)}`);
+    }
+  }
+  if (moved.length) toast(`🧑‍💼 Quản lý điều người để ca nào cũng đủ: ${moved.join('; ')}`);
+}
 function planDay() {
   if (G.hoursNext) { G.hours = G.hoursNext; G.hoursNext = null; }
   if (hasMgr()) autoShifts();
@@ -383,6 +400,7 @@ function planDay() {
     m.arrive = r >= 70 ? st.from - 20 - rnd(0, 4) : r < 35 ? st.from + rnd(5, 10) : st.from - rnd(0, 10);
     m.lateTold = false; m.fresh = false;
   }
+  if (hasMgr()) coverShifts();
   recount(); syncStaff();
   const gaps = shiftGaps(); if (gaps.length) toast(`⚠️ ${gaps.join('; ')}. ${hasMgr() ? 'Quản lý đề nghị tuyển thêm.' : 'Vào tab Nhân viên để chia ca.'}`, 'bad');
   const sick = G.crew.filter(m => m.sick);
@@ -401,6 +419,7 @@ function crewTick() {
   }
 }
 function dismiss(c) {
+  for (const x of R.customers) if (x.taker === c) x.taker = null;
   const list = R[LISTS[c.kind]]; const i = list.indexOf(c); if (i >= 0) list.splice(i, 1);
   if (c.order) { R.orders.unshift(c.order); c.order.chef = null; }
   if (c.job && c.kind === 'waiter') { c.job.waiter = null; if (!R.ready.includes(c.job)) R.ready.unshift(c.job); }
@@ -589,9 +608,17 @@ function sit(c) {
     if (!alt.length) { leave(c, 'out'); return; }
     dish = c.dish = pickOne(alt);
   }
-  useIng(dish);
-  const o = { dish, cust: c }; c.order = o; R.orders.push(o);
-  c.state = 'waitFood';
+  c.dish = dish; c.state = 'waitOrder'; c.orderAt = G.minute;
+  // không có phục vụ trong ca thì khách tự gọi món ở quầy
+  if (!R.waiters.some(w => w.state !== 'arriving')) placeOrder(c);
+}
+// phục vụ ghi món xong mới báo bếp
+function placeOrder(c) {
+  if (c.state !== 'waitOrder') return;
+  if (!hasIng(c.dish)) { const alt = dishKeys().filter(k => G.menuOn[k] && hasIng(k)); if (!alt.length) { leave(c, 'out'); return; } c.dish = pickOne(alt); }
+  useIng(c.dish);
+  const o = { dish: c.dish, cust: c }; c.order = o; R.orders.push(o);
+  c.state = 'waitFood'; c.taker = null;
 }
 function hasIng(k) { const ing = DISH(k).ing; return Object.keys(ing).every(i => G.stock[i] >= ing[i]); }
 function useIng(k) {
@@ -604,13 +631,15 @@ function useIng(k) {
 
 function leave(c, why) {
   if (c.state === 'leaving' || c.state === 'paying') return;
-  const seated = ['seated', 'waitFood', 'eating'].includes(c.state);
+  const seated = ['seated', 'waitOrder', 'waitFood', 'eating'].includes(c.state);
   const inside = seated || c.state === 'toSeat';
   const paid = why === 'eat';
+  c.state0 = c.state;
   c.state = paid ? 'paying' : 'leaving';
   if (!paid && c.tiktok) tiktokReview(c, 10);
   if (c.order) { c.order.cancel = true; R.orders = R.orders.filter(o => o !== c.order); }
   if (!paid && why !== 'close') {
+    G.today.lw = G.today.lw || {}; G.today.lw[why + ':' + c.state0] = (G.today.lw[why + ':' + c.state0] || 0) + 1;
     G.today.lost++; { const d = Math.min(why === 'out' ? 0.5 : 0.35, Math.max(0, 15 - (G.today.repLost || 0))); G.today.repLost = (G.today.repLost || 0) + d; G.rep = clamp(G.rep - d, 0, 100); } bumpSat(c.group, why === 'out' ? 15 : 10);
     popAt(c.root.position, why === 'out' ? '😞 Hết món' : why === 'broken' ? '😱 Sợ quá' : '😠 Chờ lâu', true);
   }
@@ -907,7 +936,13 @@ function takeFromPass(c, o) {
 }
 function waiterTick(c) {
   if (c.state !== 'idle') return;
-  const o = R.ready.find(x => !x.waiter && !x.online); if (!o) return;
+  const o = R.ready.find(x => !x.waiter && !x.online);
+  if (!o) {
+    const p = c.root.position;
+    const cu = R.customers.filter(x => x.state === 'waitOrder' && !x.taker).sort((a, b) => Math.hypot(a.seat.stand.x - p.x, a.seat.stand.z - p.z) - Math.hypot(b.seat.stand.x - p.x, b.seat.stand.z - p.z))[0];
+    if (cu) return takeOrder(c, cu);
+    return waiterWander(c);
+  }
   o.waiter = c; c.job = o; c.state = 'toPass';
   walk(c, [...toPick(c), { x: L.waiterPick.x, z: L.waiterPick.z }], () => {
     face(c, L.waiterPick.x, -10);
@@ -927,6 +962,29 @@ function waiterTick(c) {
       });
     } });
   });
+}
+function toFloor(c) { const p = c.root.position; return p.z > -2.5 ? [{ x: p.x, z: L.aisleZ }] : [{ x: svcCol(p.x), z: -2.8 }, { x: svcCol(p.x), z: L.aisleZ }]; }
+function takeOrder(c, cu) {
+  cu.taker = c; c.state = 'takingOrder';
+  const s = cu.seat;
+  walk(c, [...toFloor(c), ...(s.standPath || [{ x: s.stand.x, z: L.aisleZ }]), s.stand], () => {
+    if (cu.state !== 'waitOrder') { cu.taker = null; c.state = 'idle'; return; }
+    face(c, s.slot.x, s.slot.z); play(c, 'Interact', { once: true, ts: 1.2 });
+    later(c, 1.2 / spdMul(c.member || {}), () => {
+      placeOrder(cu); cu.taker = null;
+      const p = c.root.position; c.state = 'back';
+      walk(c, [{ x: p.x, z: L.aisleZ }], () => { c.state = 'idle'; play(c, 'Idle_A'); });
+    });
+  });
+}
+// rảnh thì đi một vòng quanh các bàn đang có khách
+function waiterWander(c) {
+  if (G.minute < (c.nextWander ?? 0) || !G.tables.length) return;
+  c.nextWander = G.minute + rnd(4, 9);
+  const busy = R.customers.filter(x => x.seat && (x.state === 'eating' || x.state === 'waitFood'));
+  const tx = busy.length ? pickOne(busy).seat.stand.x : L.tableSlots[pickOne(G.tables).slot].x;
+  c.state = 'wander';
+  walk(c, [...toFloor(c), { x: tx + rnd(-0.5, 0.5), z: L.aisleZ }], () => { c.state = 'idle'; face(c, tx, -10); play(c, 'Idle_A'); });
 }
 function waiterHome(c) {
   if (R.ready.some(x => !x.waiter && !x.online)) { c.state = 'idle'; return; }
@@ -1443,7 +1501,8 @@ function simulate(dt) {
   for (const c of [...R.customers]) {
     tickLater(c, gm);
     if (c.state === 'queue') { c.wait += gm; if (c.wait > D.QUEUE_PATIENCE + fxSum('patience', 20)) leave(c, 'wait'); }
-    if (c.state === 'waitFood') { c.wait += gm; if (c.wait > D.GROUPS[c.group].patience * 1.6 * (0.8 + G.rep / 250) + fxSum('patience', 20) * 0.5) leave(c, 'wait'); }
+    if (c.state === 'waitOrder' && !c.taker && G.minute - (c.orderAt ?? G.minute) > 8) placeOrder(c);
+    if (c.state === 'waitFood' || c.state === 'waitOrder') { c.wait += c.state === 'waitOrder' ? gm * 0.4 : gm; if (c.wait > D.GROUPS[c.group].patience * 1.9 * (0.8 + G.rep / 250) + fxSum('patience', 20) * 0.5) leave(c, 'wait'); }
     if (c.state === 'eating') { if (c.waitTotal == null) c.waitTotal = c.wait; c.eatLeft -= gm; if (c.eatLeft <= 0) leave(c, 'eat'); }
   }
   for (const o of R.orders) if (o.online) { o.wait += gm; if (o.wait > 120) { o.cancel = true; G.rep = clamp(G.rep - 0.5, 0, 100); G.today.lost++; } }
@@ -1477,7 +1536,7 @@ function iconLabel(c, html, y) {
 const STAFF_ICON = c => {
   if (c.state === 'arriving') return '🚶 ' + (c.member && c.member.arrive > (c.member.start ?? H.open) ? '⏰' : '');
   if (c.kind === 'chef') return c.state === 'prepping' ? '🔪 ' + DISH(c.order.dish).icon : c.state === 'cooking' ? '🔥 ' + DISH(c.order.dish).icon : c.state === 'toPass' || c.state === 'placing' ? '🍽️' : null;
-  if (c.kind === 'waiter') return c.state === 'serving' ? '🍽️' : null;
+  if (c.kind === 'waiter') return c.state === 'serving' ? '🍽️' : c.state === 'takingOrder' ? '📝' : null;
   if (c.kind === 'porter') return c.hold ? '📦' : null;
   if (c.kind === 'cleaner') return c.state === 'toTrash' || c.state === 'sweeping' ? '🧹' : c.state === 'arriving' ? '🚶' : null;
   if (c.kind === 'driver') return c.state === 'toTruck' ? '🚚' : c.state === 'atTruck' ? '📦' : null;
@@ -1492,7 +1551,7 @@ function updCityPins(zoom) {
   if (!show) { if (box) box.style.display = 'none'; return; }
   if (!box) { box = document.createElement('div'); box.id = 'cityPins'; $('labels').appendChild(box); }
   box.style.display = '';
-  const key = G.yards.join(',') + '|' + Object.entries(G.city.rivals).map(([k, r]) => k + r.lvl).join() + '|' + Object.keys(G.city.branches || {}).join();
+  const key = G.day + '|' + G.yards.join(',') + '|' + Object.entries(G.city.rivals).map(([k, r]) => k + r.lvl).join() + '|' + Object.keys(G.city.branches || {}).join();
   if (box._k !== key) {
     box._k = key;
     const pins = [{ x: 0, z: 2, h: 7, cls: 'me', t: '🏠 Bếp Âu (quán của bạn)' }, { x: 7, z: 35, h: 8, cls: 'rv', t: '🤖 Pizza Nhanh Ý', c: D.RIVAL_CHAINS[0].color }];
@@ -1501,6 +1560,7 @@ function updCityPins(zoom) {
       else if (sp.role === 'rival') pins.push({ x: sp.x, z: sp.z, h: sp.h, cls: 'rv', t: `🏪 ${sp.name}${sp.lvl > 1 ? ' · cấp ' + sp.lvl : ''}`, c: sp.color });
       else if (sp.role === 'lot') pins.push({ x: sp.x, z: sp.z, h: 4, cls: G.yards.includes(sp.id) ? 'me' : 'lot', t: G.yards.includes(sp.id) ? '🏭 Kho dự trữ' : '🌱 Đất trống' });
       else if (sp.role === 'landmark') pins.push({ x: sp.x, z: sp.z, h: sp.h, cls: 'lm', t: sp.icon + ' ' + sp.name });
+      else if (isRentable(sp)) { const st = gfState(sp); pins.push({ x: sp.x, z: sp.z, h: sp.h + 0.5, cls: st.vacant ? 'rent' : 'rented', t: st.vacant ? '🔑' : '🔒', tip: st.vacant ? 'Mặt bằng đang cho thuê' : 'Đã có người thuê' }); }
       else if (['school', 'cinema', 'mall', 'market', 'hospital', 'uni'].includes(sp.kindName)) pins.push({ x: sp.x, z: sp.z, h: sp.h, cls: 'ic', t: CITY_ICON[sp.kindName], tip: NB[sp.type].label });
     }
     box.innerHTML = pins.map(p => `<div class="pin ${p.cls}" data-x="${p.x}" data-z="${p.z}" data-h="${p.h}" ${p.tip ? `title="${p.tip}"` : ''} ${p.c ? `style="border-color:${p.c};color:${p.c}"` : ''}>${p.t}</div>`).join('');
@@ -1510,12 +1570,12 @@ function updCityPins(zoom) {
 function updLabels() {
   const zoom = W.cam.zoom, inside = zoom >= 0.85, street = zoom >= 0.45;
   for (const c of R.customers) {
-    if (c.tiktok && street && c.state !== 'waitFood') { iconLabel(c, '📱 TikToker', 2.35); continue; }
-    if (c.state === 'waitFood' || c.state === 'queue') {
+    if (c.tiktok && street && c.state !== 'waitFood' && c.state !== 'waitOrder') { iconLabel(c, '📱 TikToker', 2.35); continue; }
+    if (c.state === 'waitFood' || c.state === 'queue' || c.state === 'waitOrder') {
       const el = labelFor(c); el.classList.remove('ic');
       const pat = c.state === 'queue' ? D.QUEUE_PATIENCE + fxSum('patience', 20) : D.GROUPS[c.group].patience * 1.6 * (0.8 + G.rep / 250) + fxSum('patience', 20) * 0.5;
       const left = clamp(1 - c.wait / pat, 0, 1);
-      const html = (c.state === 'queue' ? '⏳' : DISH(c.dish).icon) + `<span class="pt" style="width:${Math.round(left * 100)}%;background:${left > 0.5 ? '#5fb796' : left > 0.25 ? '#f6c86c' : '#ef8f8f'}"></span>`;
+      const html = (c.state === 'queue' ? '⏳' : c.state === 'waitOrder' ? '📝' : DISH(c.dish).icon) + `<span class="pt" style="width:${Math.round(left * 100)}%;background:${left > 0.5 ? '#5fb796' : left > 0.25 ? '#f6c86c' : '#ef8f8f'}"></span>`;
       if (el._h !== html) { el.innerHTML = html; el._h = html; }
       const p = c.root.position, s = toScreen(p.x, c.state === 'queue' ? 2.35 : 2.0, p.z);
       el.style.left = s.x + 'px'; el.style.top = s.y + 'px';
@@ -1640,7 +1700,7 @@ function marketDay() {
   for (const [id, br] of Object.entries(G.city.branches)) {
     const sp = spotById(id); if (!sp) continue;
     br.rep = clamp(br.rep + (G.rep - br.rep) * 0.15 + rnd(-1.5, 1.5), 10, 100);
-    const r = shopDay(sp, br.rep, 1, br.lvl, true); if (br.tower) { r.cust = Math.round(r.cust * 1.6); r.rev = Math.round(r.rev * 1.6); r.profit = Math.round(r.rev * 0.62 - 3.2e6 * br.lvl - D.TOWER_RENT); } br.last = r; bProfit += r.profit; bCust += r.cust;
+    const r = shopDay(sp, br.rep, 1, br.lvl, true); if (br.own) { r.cust = Math.round(r.cust * 1.15); r.rev = Math.round(r.rev * 1.15); r.profit = Math.round(r.profit + r.rev * 0.13); } if (br.tower) { r.cust = Math.round(r.cust * 1.6); r.rev = Math.round(r.rev * 1.6); r.profit = Math.round(r.rev * 0.62 - 3.2e6 * br.lvl - D.TOWER_RENT); } br.last = r; bProfit += r.profit; bCust += r.cust;
   }
   // từng chuỗi đối thủ
   for (const co of G.cos.filter(c => c.alive)) {
@@ -1740,6 +1800,8 @@ function gfState(sp) {
   }
   return r;
 }
+const isTower = sp => sp.h > 22 && ['office', 'hotel', 'apartment', 'mall'].includes(sp.kindName);
+const isRentable = sp => sp.role === 'auto' && (sp.kindName === 'shop' || isTower(sp));
 function towerCard(sp, resume) {
   const st = gfState(sp), cost = Math.round(branchCost(sp) * 1.4 / 1e7) * 1e7;
   const est = shopDay(sp, G.rep * 0.9, 1, 1, true); est.cust = Math.round(est.cust * 1.6); est.rev = Math.round(est.rev * 1.6); est.profit = Math.round(est.rev * 0.62 - 3.2e6 - D.TOWER_RENT);
@@ -1784,23 +1846,40 @@ function showSpot(sp, resume) {
   if (sp.role === 'rival') { const co = G.cos.find(c => c.id === sp.chain.id), n = Object.values(G.city.rivals).filter(r => r.chain === sp.chain.id).length; return rivalCard(sp.name, sp.chain, { ...sp.rv, txt: `Quán cấp ${sp.rv.lvl || 1}. Chuỗi này có ${n + (sp.chain.id === 'nhanhy' ? 1 : 0)} quán${co ? ', tiềm lực ' + (co.cash > 8e8 ? 'mạnh' : co.cash > 2e8 ? 'vừa' : 'yếu, có thể sắp đóng cửa') : ''}.`, cust: sp.rv.last?.cust }, resume, () => { sp.rv.rep = Math.max(5, sp.rv.rep - 15); if (co) co.cash -= 3e7; (G.city.news = G.city.news || []).unshift(`🕶️ ${sp.name} bị giang hồ quậy phá, uy tín giảm mạnh.`); }); }
   if (sp.role === 'lot') {
     const owned = G.yards.includes(sp.id);
-    const body = modal(`<h3>${owned ? '🏭 Kho dự trữ của bạn' : '🌱 Đất trống'}</h3>
-      <div class="lead">${owned ? `Chứa thêm ${D.CAP_YARD} phần mỗi loại nguyên liệu. Xe tải chở từ kho này về quán mỗi khi nhập sỉ.` : `Mua lô đất này làm kho dự trữ: chứa thêm ${D.CAP_YARD} phần mỗi loại và được nhập sỉ rẻ hơn 30%.`}</div>
-      ${owned ? '' : `<table class="rep"><tr><td>Giá đất + xây kho</td><td>${fmtFull(D.YARD_PRICE)}</td></tr><tr><td>Chi phí điện, bảo vệ</td><td>120.000đ/ngày</td></tr></table>
-      <div class="mfoot"><button class="btn mint" id="buyYard" ${G.money < D.YARD_PRICE ? 'disabled' : ''}>Mua đất làm kho (${fmt(D.YARD_PRICE)})</button></div>`}`, resume);
+    if (owned) return modal(`<h3>🏭 Kho dự trữ của bạn</h3><div class="lead">Chứa thêm ${D.CAP_YARD} phần mỗi loại nguyên liệu. Xe tải chở từ kho này về quán mỗi khi nhập sỉ.</div>`, resume);
+    const bcost = Math.round((D.YARD_PRICE + branchCost(sp) * 0.5) / 1e7) * 1e7, est = shopDay(sp, G.rep * 0.9, 1, 1, true);
+    est.cust = Math.round(est.cust * 1.15); est.rev = Math.round(est.rev * 1.15);
+    const body = modal(`<h3>🌱 Đất trống</h3>
+      <div class="lead">Lô đất này đang rao bán. Bạn chọn dùng nó vào việc gì:</div>
+      <div class="lotpick">
+        <div class="lp"><b>🏭 Làm kho dự trữ</b><div class="note">Chứa thêm ${D.CAP_YARD} phần mỗi loại nguyên liệu. Chi phí điện, bảo vệ 120.000đ/ngày.</div>
+          <div>Giá đất + xây kho: <b>${fmtFull(D.YARD_PRICE)}</b></div>
+          <button class="btn mint" id="buyYard" ${G.money < D.YARD_PRICE ? 'disabled' : ''}>${G.money < D.YARD_PRICE ? 'Chưa đủ tiền' : 'Mua làm kho'}</button></div>
+        <div class="lp"><b>🏪 Xây nhà hàng chi nhánh</b><div class="note">Tự xây quán mới trên đất của mình: rộng hơn nhà phố, khách nhiều hơn khoảng 15%, không tốn tiền thuê.</div>
+          <div>Giá đất + xây quán: <b>${fmtFull(bcost)}</b></div><div>Khách mỗi ngày (ước tính): <b>~${est.cust}</b></div>
+          <button class="btn mint" id="buildBr" ${G.money < bcost ? 'disabled' : ''}>${G.money < bcost ? 'Chưa đủ tiền' : 'Xây chi nhánh'}</button></div>
+      </div>`, resume);
     const b = body.querySelector('#buyYard');
     if (b) b.onclick = () => {
       if (G.money < D.YARD_PRICE) return;
       G.money -= D.YARD_PRICE; G.today.invest = (G.today.invest || 0) + D.YARD_PRICE; G.yards.push(sp.id);
       setupCity(); updWh(); updHud(); closeModal();
-      toast(`🏭 Đã mua đất làm kho dự trữ! Sức chứa mỗi loại: ${cap()} phần`, 'good');
+      toast(`🏭 Đã mua đất làm kho dự trữ! Sức chứa mỗi loại: ${cap()} phần`, 'good'); save(true);
+    };
+    const bb = body.querySelector('#buildBr');
+    if (bb) bb.onclick = () => {
+      if (G.money < bcost) return;
+      G.money -= bcost; G.today.invest = (G.today.invest || 0) + bcost;
+      G.city.branches[sp.id] = { lvl: 1, rep: Math.round(G.rep * 0.9), opened: G.day, own: true };
+      setupCity(); updHud(); closeModal(); toast('🏪 Đã xây xong chi nhánh Bếp Âu trên đất của bạn!', 'good'); save(true);
     };
     return;
   }
   if (sp.role === 'landmark') { const g = D.NB_GROUP[sp.type]; return modal(`<h3>${sp.icon} ${sp.name}</h3><div class="lead">Địa danh của TP.HCM. Vị trí trên bản đồ tính theo tọa độ thật (thu gọn khoảng cách để vừa màn hình).</div>${g ? `<div class="note">Khu này đông khách <b>${D.GROUPS[g].name.toLowerCase()}</b>. Sau này có thể mở chi nhánh gần đây.</div>` : ''}`, resume); }
   if (sp.type === 'park') return modal(`<h3>🌳 Công viên</h3><div class="lead">Người dân chạy bộ buổi sáng, gia đình đi dạo buổi tối.</div>`, resume);
   const t = sp.type, g = D.NB_GROUP[t];
-  if (sp.h > 22 && ['office', 'hotel', 'apartment', 'mall'].includes(sp.kindName)) return towerCard(sp, resume);
+  if (isTower(sp)) return towerCard(sp, resume);
+  if (sp.kindName === 'shop' && !gfState(sp).vacant) { const st = gfState(sp); return modal(`<h3>🏬 Dãy nhà phố</h3><div class="lead">Mặt bằng này <b style="color:#d65d46">đã có người thuê</b> (${st.tenant}).</div><div class="note">Hợp đồng của họ còn khoảng ${st.until - G.day} ngày, sau đó có thể trống. Trên bản đồ, chỗ có 🔑 là đang cho thuê.</div>`, resume); }
   const canOpen = sp.kindName === 'shop', cost = canOpen ? branchCost(sp) : 0, est = canOpen ? shopDay(sp, G.rep * 0.9, 1, 1, true) : null;
   const body = modal(`<h3>${CITY_ICON[sp.kindName] || '🏢'} ${sp.kindName === 'shop' ? 'Dãy nhà phố' : NB[t].label}</h3><div class="lead">${canOpen ? 'Mặt bằng nhà phố đang cho thuê. Thuê làm chi nhánh Bếp Âu: chi nhánh tự kinh doanh, lãi lỗ cộng vào cuối mỗi ngày.' : 'Khu phố khác trong thành phố. Chỉ mở chi nhánh được ở các dãy nhà phố.'}</div>${g ? `<div class="note">Nhiều khách <b>${D.GROUPS[g].name.toLowerCase()}</b>.${rushHtml(t) ? '<br>' + rushHtml(t) : ''}</div>` : ''}
     ${canOpen ? `<table class="rep"><tr><td>Đặt cọc thuê + sửa sang</td><td>${fmtFull(cost)}</td></tr><tr><td>Cách trung tâm (Bitexco)</td><td>${(centerDist(sp) / 9.5).toFixed(1)} km</td></tr><tr><td>Khách mỗi ngày (ước tính)</td><td>~${est.cust}</td></tr><tr><td>Lãi mỗi ngày (ước tính)</td><td>${fmtFull(est.profit)}</td></tr></table>
