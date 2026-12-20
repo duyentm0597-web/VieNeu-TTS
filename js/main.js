@@ -43,7 +43,7 @@ function newGame(opt) {
     rep: 50, prices: Object.fromEntries(Object.entries(D.DISHES).map(([k, v]) => [k, v.base])),
     menuOn: { pizza: true, pasta: true, steak: true },
     stock: { bot: 50, phomai: 70, cachua: 70, mi: 40, thitbo: 35, rau: 35 },
-    staff: { chef: 4, waiter: 5, porter: 2, cleaner: 2, shipper: 0, manager: 0, driver: 1 }, crew: null, level: 1, warehouse: false, wholesale: {}, deliveries: [],
+    staff: { chef: 5, waiter: 5, porter: 2, cleaner: 2, shipper: 0, manager: 0, driver: 1 }, crew: null, level: 1, warehouse: false, wholesale: {}, deliveries: [],
     tables: [], decor: [], kitchen: [], counters: [], counterStyle: 'mosaic', doorX: 6.9, doorSet: false, wall: 'stripe', floor: 'diamond', built: false,
     sat: Object.fromEntries(Object.keys(D.GROUPS).map(k => [k, 70])),
     recipes: [], trash: [], yards: [], dishware: 100, ads: [], tiktok: null,
@@ -209,7 +209,9 @@ function startPlay(fresh) {
   buildNeighborhood(D.NEIGHBORS[G.lot]);
   setupCity();
   setShopLevel(G.level);
-  setShopName(G.shop || 'Bếp Âu'); L.benches = G.benches || 2; setDoor(G.doorX ?? 6.9); setSkin(G.wall || 'stripe', G.floor || 'diamond'); buildKitchenItems(G.kitchen); buildCounters(G.counters, G.counterStyle);
+  const atBr = G.at && G.at !== 'main' && G.city && G.city.branches[G.at];
+  setShopName((G.shop || 'Bếp Âu') + (atBr ? ' CN' + (Object.keys(G.city.branches).indexOf(G.at) + 1) : '')); if (atBr) $('sLot').textContent = '🏪 ' + branchName(G.at);
+  L.benches = G.benches || 2; setDoor(G.doorX ?? 6.9); setSkin(G.wall || 'stripe', G.floor || 'diamond'); buildKitchenItems(G.kitchen); buildCounters(G.counters, G.counterStyle);
   buildWarehouse(G.warehouse);
   setupTraffic();
   rebuildFurniture();
@@ -454,7 +456,7 @@ function addStaff(m, walkIn) {
   const used = new Set(list.map(c => c.idx));
   let i = 0; while (used.has(i)) i++;
   const c = makeCharacter(kind, { female: m.female });
-  c.member = m; c.speed = 3.6;
+  c.member = m; c.speed = kind === 'chef' || kind === 'waiter' ? 4.4 : 3.6;
   const spots = { chef: L.chefIdle, waiter: L.waiterIdle, porter: porterIdle(), shipper: L.shipperIdle, cleaner: L.cleanerIdle, manager: L.managerIdle, assistant: L.assistantIdle, driver: L.driverIdle }[kind];
   const spot = spots[i % spots.length];
   c.home = spot; c.idx = i; c.speed *= spdMul(m);
@@ -894,7 +896,7 @@ function chefTick(c) {
   c.prepX = px;
   walk(c, [{ x: px, z: pl.z - 0.8 }], () => {
     if (o.cancel) { c.prepX = null; c.order = null; c.station = null; return chefHome(c); }
-    face(c, px, 10); c.state = 'prepping'; c.prepLeft = DISH(o.dish).cook * 0.4 * cookMul(c);
+    face(c, px, 10); c.state = 'prepping'; c.prepLeft = DISH(o.dish).cook * 0.3 * cookMul(c);
     const kd = DISH(o.dish).kind, raw = makeDish(kd === 'pizza' ? 'dough' : kd === 'steak' ? 'rawsteak' : 'rawpasta', DISH(o.dish).tops); raw.position.set(px, 1.08, pl.z - 0.15); W.scene.add(raw); c.raw = raw;
     play(c, 'Working_B');
   });
@@ -904,7 +906,7 @@ function chefTick(c) {
     c.state = 'toStation';
     walk(c, [{ x: sx, z: L.stationZ }], () => {
       if (o.cancel) { c.order = null; c.station = null; return chefHome(c); }
-      face(c, sx, -10); c.state = 'cooking'; c.cookLeft = DISH(o.dish).cook * 0.6 * cookMul(c);
+      face(c, sx, -10); c.state = 'cooking'; c.cookLeft = DISH(o.dish).cook * 0.45 * cookMul(c);
       play(c, DISH(o.dish).kind === 'pizza' ? 'Working_A' : 'Working_B');
     });
   };
@@ -1429,7 +1431,7 @@ function nextDay() {
   if (!R.dayEnded) return;
   R.dayEnded = false;
   G.day++; G.minute = H.open - 30; G.today = blankDay();
-  sendHome(); if (G.day - (G.candDay || 0) >= 5) refreshCands(); planDay();
+  sendHome(); if (G.day - (G.candDay || 0) >= 5) refreshCands(); balanceShops(); planDay();
   if (hasMgr()) { const br = G.tables.filter(t => t.broken), cost = br.length * D.REPAIR_COST;
     if (br.length && G.money >= cost) { G.money -= cost; G.today.furn += cost; br.forEach(t => { t.broken = false; t.cond = Math.max(t.cond ?? 0, 55); }); rebuildFurniture(); toast(`🧑‍💼 Quản lý đã cho thợ sửa ${br.length} bàn hỏng (${fmt(cost)})`, 'good'); } }
   for (const c of R.rcust) { removeCharacter(c); dropLabel(c); if (c.seat) c.seat.busy = null; } R.rcust = [];
@@ -1491,6 +1493,7 @@ function simulate(dt) {
   if (!G.built) return;
   const gm = dt * D.MIN_PER_SEC;
   const before = G.minute;
+  if (G.minute >= H.open && G.minute < H.close) { G.liveMin = G.liveMin || {}; const k = G.at || 'main'; G.liveMin[k] = (G.liveMin[k] || 0) + gm; }
   G.minute += gm;
   if (G.minute < H.open) G.minute = Math.min(H.open, G.minute + gm * 4);
   if (before < H.open && G.minute >= H.open) toast('🔔 Quán mở cửa!', 'good');
@@ -1646,6 +1649,7 @@ $('btnUpgrade').onclick = () => { const prev = R.speed; setSpeed(0); $('buildUp'
 $('camBtns').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v;
+  if (v === 'shop' && Object.keys(G.city.branches || {}).length) return shopPicker();
   if (v === 'shop') camTo((L.x0 + 10.3) / 2, 1.5, G.level > 2 ? 0.62 : G.level > 1 ? 0.78 : 1); else if (v === 'street') camTo(2, 12, 0.42); else if (v === 'wh') camTo(-15, -1, 1.15); else if (v === 'city') camTo(0, 14, 0.15);
 };
 
@@ -1700,8 +1704,16 @@ function marketDay() {
   for (const [id, br] of Object.entries(G.city.branches)) {
     const sp = spotById(id); if (!sp) continue;
     br.rep = clamp(br.rep + (G.rep - br.rep) * 0.15 + rnd(-1.5, 1.5), 10, 100);
-    const r = shopDay(sp, br.rep, 1, br.lvl, true); if (br.own) { r.cust = Math.round(r.cust * 1.15); r.rev = Math.round(r.rev * 1.15); r.profit = Math.round(r.profit + r.rev * 0.13); } if (br.tower) { r.cust = Math.round(r.cust * 1.6); r.rev = Math.round(r.rev * 1.6); r.profit = Math.round(r.rev * 0.62 - 3.2e6 * br.lvl - D.TOWER_RENT); } br.last = r; bProfit += r.profit; bCust += r.cust;
+    const r = shopDay(sp, br.rep, br.layout ? branchPriceK(br) : 1, br.lvl, true); if (br.own) { r.cust = Math.round(r.cust * 1.15); r.rev = Math.round(r.rev * 1.15); r.profit = Math.round(r.profit + r.rev * 0.13); } if (br.tower) { r.cust = Math.round(r.cust * 1.6); r.rev = Math.round(r.rev * 1.6); r.profit = Math.round(r.rev * 0.62 - 3.2e6 * br.lvl - D.TOWER_RENT); } { const k = offFrac(id) * staffK(br.layout); r.cust = Math.round(r.cust * k); r.rev = Math.round(r.rev * k); r.profit = Math.round(r.profit * (r.profit > 0 ? k : offFrac(id))); }
+    br.last = r; bProfit += r.profit; bCust += r.cust;
   }
+  // quán chính khi bạn đang đứng ở chi nhánh khác
+  if ((G.at || 'main') !== 'main' && G.mainLayout) {
+    const ml = G.mainLayout, r = shopDay({ id: 'main', x: 0, z: 2 }, G.rep, 1, ml.level || 1, true), k = offFrac('main') * staffK(ml);
+    r.cust = Math.round(r.cust * k); r.rev = Math.round(r.rev * k); r.profit = Math.round(r.profit * (r.profit > 0 ? k : offFrac('main')));
+    G.mainLast = r; bProfit += r.profit; bCust += r.cust;
+  }
+  G.liveMin = {};
   // từng chuỗi đối thủ
   for (const co of G.cos.filter(c => c.alive)) {
     const shops = Object.entries(G.city.rivals).filter(([, r]) => r.chain === co.id);
@@ -1766,12 +1778,87 @@ W.onTapIdle = e => {
   showSpot(sp, resume);
 };
 function rushHtml(type) { const r = D.RUSH[type]; return r ? r.map(x => `⏰ ${hhmm(x.from * 60)}–${hhmm(x.to * 60)}: ${x.txt.toLowerCase()}`).join('<br>') : ''; }
+// ---------- nhiều quán: quán chính + chi nhánh, mỗi quán có bố trí và nhân viên riêng ----------
+const LAYOUT_KEYS = ['tables', 'decor', 'kitchen', 'counters', 'counterStyle', 'doorX', 'doorSet', 'wall', 'floor', 'built', 'level', 'benches', 'theme', 'trash', 'dishware', 'crew'];
+const pickLayout = o => Object.fromEntries(LAYOUT_KEYS.map(k => [k, o[k]]));
+const offFrac = id => clamp(1 - ((G.liveMin || {})[id] || 0) / Math.max(60, H.close - H.open), 0, 1);
+const staffK = l => { if (!l || !l.crew) return 1; const has = r => l.crew.some(m => m.role === r && !m.sick); return !l.built ? 0 : !has('chef') || !has('waiter') ? 0.3 : 1; };
+const branchPriceK = () => 1;
+function branchName(id) { const i = Object.keys(G.city.branches).indexOf(id); return `Chi nhánh ${i + 1}`; }
+function newBranchLayout() {
+  const crew = ['chef', 'chef', 'chef', 'waiter', 'waiter', 'waiter', 'cleaner'].map(r => genMember(r, 4));
+  return { tables: QUICK_TABLES.map(t => ({ ...t, cond: 100 })), decor: [], kitchen: DEFAULT_KITCHEN.map(k => ({ ...k })), counters: QUICK_COUNTERS.map(k => ({ ...k })), counterStyle: 'mint', doorX: 6.9, doorSet: true, wall: 'stripe', floor: 'diamond', built: true, level: 1, benches: 2, theme: null, trash: [], dishware: 100, crew };
+}
+function ensureLayout(br) { if (!br.layout) { br.layout = newBranchLayout(); br.layout.level = br.lvl || 1; } return br.layout; }
+// mọi quán đang có: [id, object chứa bố trí] (quán đang đứng thì chính là G)
+function allShops() {
+  const at = G.at || 'main', out = [['main', at === 'main' ? G : G.mainLayout]];
+  for (const [id, br] of Object.entries(G.city.branches)) out.push([id, at === id ? G : ensureLayout(br)]);
+  return out.filter(x => x[1]);
+}
+function switchShop(id) {
+  const at = G.at || 'main'; if (id === at) return;
+  // đóng cảnh hiện tại: khách về, nhân viên về
+  for (const c of R.customers) { removeCharacter(c); dropLabel(c); } R.customers = []; R.orders = []; R.ready = [];
+  for (const sl of L.passSlots || []) if (sl.dish) { W.scene.remove(sl.dish.mesh); sl.dish = null; }
+  sendHome();
+  for (const m of R.trashObjs.values()) W.scene.remove(m); R.trashObjs.clear();
+  // cất bố trí quán đang đứng
+  const cur = pickLayout(G);
+  if (at === 'main') G.mainLayout = cur; else { const b = G.city.branches[at]; if (b) { b.layout = cur; b.lvl = cur.level; } }
+  // lấy bố trí quán mới
+  const next = id === 'main' ? G.mainLayout : ensureLayout(G.city.branches[id]);
+  for (const k of LAYOUT_KEYS) G[k] = next[k];
+  if (id === 'main') G.mainLayout = null;
+  G.at = id;
+  G.crew = G.crew || []; for (const m of G.crew) if (m.arrive == null || m.shift == null) { m.shift = m.shift ?? 0; }
+  setShopLevel(G.level); setShopName(id === 'main' ? (G.shop || 'Bếp Âu') : (G.shop || 'Bếp Âu') + ' CN' + (Object.keys(G.city.branches).indexOf(id) + 1));
+  L.benches = G.benches || 2; setDoor(G.doorX ?? 6.9); setSkin(G.wall || 'stripe', G.floor || 'diamond');
+  buildKitchenItems(G.kitchen); buildCounters(G.counters, G.counterStyle); buildWarehouse(G.warehouse); rebuildFurniture();
+  for (const t of G.trash) spawnTrashMesh(t);
+  autoShifts(); for (const m of G.crew) schedOne(m);
+  recount(); syncStaff(); updHud(); updGuide();
+  $('sLot').textContent = id === 'main' ? '🏠 ' + lot().name + ' · ' + lot().near : '🏪 ' + branchName(id);
+  camTo((L.x0 + 10.3) / 2, 1.5, G.level > 2 ? 0.62 : G.level > 1 ? 0.78 : 1);
+  toast(id === 'main' ? '🏠 Đã về quán chính' : `🏪 Đang ở ${branchName(id)}. Bạn xây dựng, thuê người, chỉnh giá ở đây như quán chính.`, 'good');
+  save(true);
+}
+function schedOne(m) {
+  const st = shiftOf(m), r = m.sk.resp;
+  m.start = st.from; m.leave = st.to;
+  m.arrive = r >= 70 ? st.from - 20 : r < 35 ? st.from + rnd(5, 10) : st.from - rnd(0, 10);
+}
+function shopPicker() {
+  const at = G.at || 'main', ids = ['main', ...Object.keys(G.city.branches)];
+  const body = modal(`<h3>🏠 Chọn quán</h3><div class="lead">Bấm vào quán nào thì vào quán đó để xây dựng, sửa chữa, thuê người. Các quán còn lại vẫn tự bán hàng.</div>
+    <div class="shoplist">${ids.map(id => { const br = G.city.branches[id], lv = id === at ? G.level : id === 'main' ? (G.mainLayout?.level || 1) : br.lvl;
+      const cr = id === at ? G.crew : id === 'main' ? G.mainLayout?.crew : ensureLayout(br).crew, last = id === 'main' ? G.mainLast : br.last;
+      return `<button data-shop="${id}" class="${id === at ? 'on' : ''}"><b>${id === 'main' ? '🏠 Quán chính' : '🏪 ' + branchName(id)}</b><span>Cấp ${lv} · ${(cr || []).length} nhân viên${last && id !== at ? ` · hôm qua ${last.cust} khách` : ''}${id === at ? ' · <i>đang ở đây</i>' : ''}</span></button>`; }).join('')}</div>`);
+  body.onclick = e => { const b = e.target.closest('button[data-shop]'); if (!b) return; closeModal(); switchShop(b.dataset.shop); };
+}
+// quản lý điều phối người giữa các quán: quán nào thiếu đầu bếp/phục vụ thì lấy từ quán dư
+function balanceShops() {
+  const shops = allShops(); if (shops.length < 2 || !shops.some(([, l]) => (l.crew || []).some(m => m.role === 'manager'))) return;
+  const moved = [];
+  for (const role of ['chef', 'waiter', 'cleaner']) {
+    for (const [id, l] of shops) {
+      if (!l.crew || l.crew.some(m => m.role === role)) continue;
+      const donor = shops.filter(([, d]) => d.crew && d.crew.filter(m => m.role === role).length >= 3).sort((a, b) => b[1].crew.filter(m => m.role === role).length - a[1].crew.filter(m => m.role === role).length)[0];
+      if (!donor) continue;
+      const m = donor[1].crew.filter(x => x.role === role).pop();
+      donor[1].crew.splice(donor[1].crew.indexOf(m), 1); l.crew.push(m); m.shift = null;
+      moved.push(`${m.name} (${D.STAFF[role].name.toLowerCase()}) sang ${id === 'main' ? 'quán chính' : branchName(id)}`);
+    }
+  }
+  if (moved.length) { if (G.crew.some(m => m.shift == null)) autoShifts(); toast('🧑‍💼 Quản lý điều phối giữa các quán: ' + moved.join('; ')); }
+}
 function branchCard(sp, resume) {
   const br = sp.br, nx = D.LEVELS[br.lvl + 1], last = br.last;
   const body = modal(`<h3>🏠 Bếp Âu · chi nhánh</h3><div class="lead">Khai trương ngày ${br.opened}. Chi nhánh tự vận hành theo uy tín chung của Bếp Âu.</div>
     <table class="rep"><tr><td>Cấp quán</td><td>${D.LEVELS[br.lvl].name}</td></tr><tr><td>⭐ Uy tín chi nhánh</td><td>${Math.round(br.rep)}/100</td></tr>
     ${last ? `<tr><td>👥 Khách hôm qua</td><td>${last.cust}</td></tr><tr><td>Doanh thu hôm qua</td><td>${fmtFull(last.rev)}</td></tr><tr><td>Lãi hôm qua</td><td class="${last.profit >= 0 ? 'pos' : 'neg'}">${fmtFull(last.profit)}</td></tr>` : '<tr><td colspan="2">Chưa có số liệu, đợi hết ngày đầu tiên.</td></tr>'}</table>
-    <div class="mfoot">${nx ? `<button class="btn" id="upBr" ${G.money < nx.cost * 0.7 ? 'disabled' : ''}>⬆️ Nâng lên ${nx.name} (${fmt(nx.cost * 0.7)})</button>` : ''}<button class="btn ghost" id="closeBr">Đóng cửa chi nhánh</button></div>`, resume);
+    <div class="mfoot"><button class="btn mint" id="goBr">🏪 Vào chi nhánh để xây dựng, quản lý</button>${nx ? `<button class="btn" id="upBr" ${G.money < nx.cost * 0.7 ? 'disabled' : ''}>⬆️ Nâng lên ${nx.name} (${fmt(nx.cost * 0.7)})</button>` : ''}<button class="btn ghost" id="closeBr">Đóng cửa chi nhánh</button></div>`, resume);
+  body.querySelector('#goBr').onclick = () => { modal.onClose = null; closeModal(); if (resume) resume(); switchShop(sp.id); };
   const up = body.querySelector('#upBr');
   if (up) up.onclick = () => { const c = nx.cost * 0.7; if (G.money < c) return; G.money -= c; G.today.invest = (G.today.invest || 0) + c; br.lvl++; setupCity(); closeModal(); toast(`🏗️ Chi nhánh đã lên ${D.LEVELS[br.lvl].name}`, 'good'); updHud(); };
   body.querySelector('#closeBr').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Bấm lần nữa để đóng cửa'; return; } delete G.city.branches[sp.id]; setupCity(); closeModal(); toast('Đã đóng cửa chi nhánh'); };
